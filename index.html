@@ -118,7 +118,7 @@
     }
 
     .hero-overlay-top.day {
-      color: #102028;
+      color: #123f33;
     }
 
     .hero-overlay-top.dusk {
@@ -170,7 +170,10 @@
     }
 
     .hero-condition {
-      margin-top: 4px;
+      display: inline-block;
+      margin: 4px 0 0 -18px;
+      padding: 1px 10px 2px 18px;
+      background: linear-gradient(90deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 78%, transparent);
       font-size: clamp(13px, 3.6vw, 15px);
       font-weight: 600;
       opacity: 0.9;
@@ -376,15 +379,18 @@
     }
 
     .pill-now {
-      background: var(--accent-gold);
-      color: var(--accent-gold-ink);
+      background: #141f31;
+      border-color: #2b3e5a;
+      color: #f7ecd2;
     }
 
     .pill-now:hover {
-      background: var(--accent-gold-hover);
+      background: #1c2b43;
     }
 
     .pill-now.is-live {
+      background: var(--accent-gold);
+      color: var(--accent-gold-ink);
       box-shadow: 0 0 0 2px rgba(224, 185, 95, 0.28);
     }
 
@@ -1614,18 +1620,18 @@
        * 5. LIGHTING & SKY PALETTE
        * =========================================================== */
       const SKY_KEYS = [
-        { h: 0.0,  top: "#081224", mid1: "#0e1d36", mid2: "#16294a", bot: "#1e355b", tint: "#3b5882", light: 0.34, win: 1.0, stars: 1.0, mood: "night" },
-        { h: 5.4,  top: "#0b162a", mid1: "#142442", mid2: "#1f3459", bot: "#2f476e", tint: "#4a6489", light: 0.38, win: 0.95, stars: 0.9, mood: "night" },
-        { h: 6.7,  top: "#26335e", mid1: "#584a7a", mid2: "#a86878", bot: "#e39b78", tint: "#be8f87", light: 0.62, win: 0.65, stars: 0.25, mood: "night" },
-        { h: 7.5,  top: "#3c6fa0", mid1: "#6a96ba", mid2: "#c2a8a0", bot: "#f4cba0", tint: "#e6c7a8", light: 0.84, win: 0.15, stars: 0.0, mood: "dusk" },
-        { h: 9.0,  top: "#2c8da8", mid1: "#45a4bb", mid2: "#67bbc9", bot: "#91d4d8", tint: "#f0f7f6", light: 0.97, win: 0.0, stars: 0.0, mood: "day" },
-        { h: 12.5, top: "#288ca6", mid1: "#3ea0b4", mid2: "#5cb8c5", bot: "#84cfd4", tint: "#fffdf8", light: 1.02, win: 0.0, stars: 0.0, mood: "day" },
-        { h: 14.8, top: "#298ba4", mid1: "#3fa0b3", mid2: "#5ab7c4", bot: "#80cdd2", tint: "#fcf6e9", light: 1.0, win: 0.0, stars: 0.0, mood: "day" },
-        { h: 16.6, top: "#2f7ea1", mid1: "#4f97ac", mid2: "#83b2b5", bot: "#c9c4a7", tint: "#f7dfb6", light: 0.93, win: 0.0, stars: 0.0, mood: "day" },
-        { h: 17.6, top: "#385684", mid1: "#7d6c86", mid2: "#c8866c", bot: "#f0b475", tint: "#ecc094", light: 0.78, win: 0.35, stars: 0.05, mood: "night" },
-        { h: 18.4, top: "#1c2c52", mid1: "#3d3f69", mid2: "#7c5269", bot: "#b96e62", tint: "#8c7280", light: 0.54, win: 0.85, stars: 0.45, mood: "night" },
-        { h: 19.6, top: "#0d1a33", mid1: "#152748", mid2: "#1f3459", bot: "#2c446c", tint: "#4a648a", light: 0.40, win: 1.0, stars: 0.9, mood: "night" },
-        { h: 24.0, top: "#081224", mid1: "#0e1d36", mid2: "#16294a", bot: "#1e355b", tint: "#3b5882", light: 0.34, win: 1.0, stars: 1.0, mood: "night" }
+        { h: 0.0,  top: "#051329", mid1: "#0a1e3a", mid2: "#10294e", bot: "#17365f", tint: "#46586e", light: 0.42, win: 1.0, stars: 1.0, mood: "night" },
+        { h: 5.4,  top: "#081830", mid1: "#102544", mid2: "#1a3459", bot: "#27456e", tint: "#52657c", light: 0.45, win: 0.95, stars: 0.9, mood: "night" },
+        { h: 6.7,  top: "#2c3a63", mid1: "#5d4f7d", mid2: "#a96f7c", bot: "#e2a37d", tint: "#c39a8d", light: 0.66, win: 0.65, stars: 0.25, mood: "night" },
+        { h: 7.5,  top: "#4f9a8f", mid1: "#6fb3a2", mid2: "#a9c6a4", bot: "#e6cf9f", tint: "#e8d3ac", light: 0.86, win: 0.18, stars: 0.0, mood: "dusk" },
+        { h: 9.0,  top: "#2296ae", mid1: "#35a9ba", mid2: "#4fb9c2", bot: "#74c9cb", tint: "#f2f7ef", light: 0.99, win: 0.0, stars: 0.0, mood: "day" },
+        { h: 12.5, top: "#1e90ac", mid1: "#2ea3b8", mid2: "#45b4c0", bot: "#63c3c7", tint: "#fffdf4", light: 1.03, win: 0.0, stars: 0.0, mood: "day" },
+        { h: 14.8, top: "#2192a8", mid1: "#33a2b4", mid2: "#4ab2bd", bot: "#6dc0c4", tint: "#fdf6e4", light: 1.0, win: 0.0, stars: 0.0, mood: "day" },
+        { h: 16.6, top: "#2b7f9c", mid1: "#4d97a8", mid2: "#84b0ac", bot: "#cdbb96", tint: "#f5ddae", light: 0.94, win: 0.0, stars: 0.0, mood: "day" },
+        { h: 17.6, top: "#346b89", mid1: "#6f7d8c", mid2: "#bd8a76", bot: "#eab27e", tint: "#eac096", light: 0.80, win: 0.35, stars: 0.05, mood: "night" },
+        { h: 18.4, top: "#1d2d54", mid1: "#45406c", mid2: "#83566d", bot: "#c07563", tint: "#937887", light: 0.57, win: 0.85, stars: 0.45, mood: "night" },
+        { h: 19.6, top: "#0a1933", mid1: "#12264a", mid2: "#1b335c", bot: "#29456e", tint: "#4d6076", light: 0.44, win: 1.0, stars: 0.9, mood: "night" },
+        { h: 24.0, top: "#051329", mid1: "#0a1e3a", mid2: "#10294e", bot: "#17365f", tint: "#46586e", light: 0.42, win: 1.0, stars: 1.0, mood: "night" }
       ];
 
       function getLighting(hf, wMode) {
@@ -1748,7 +1754,7 @@
             "...............",
             "..............."
           ];
-          const p = { ".": null, B: "#5d7ba8", C: "#b5ccf0", W: "#eef5ff", s: "#fff1a8" };
+          const p = { ".": null, B: "#a98f5f", C: "#e8d9ae", W: "#fbf3d9", s: "#fff1a8" };
           for (let y = 0; y < 15; y++) {
             for (let x = 0; x < 15; x++) {
               if (p[moon[y][x]]) {
@@ -1792,16 +1798,16 @@
       const TREE_FLOWERS = [];
       (function buildBougainvillea() {
         const lobes = [
-          { cx: 14, cy: 58, rx: 16, ry: 20 },
-          { cx: 29, cy: 62, rx: 18, ry: 21 },
-          { cx: 12, cy: 84, rx: 17, ry: 18 },
-          { cx: 27, cy: 86, rx: 18, ry: 17 },
-          { cx: 40, cy: 82, rx: 14, ry: 14 },
-          { cx: 20, cy: 100, rx: 22, ry: 12 },
-          { cx: 42, cy: 98, rx: 13, ry: 11 }
+          { cx: 14, cy: 63, rx: 16, ry: 19 },
+          { cx: 29, cy: 66, rx: 18, ry: 20 },
+          { cx: 12, cy: 86, rx: 17, ry: 17 },
+          { cx: 27, cy: 88, rx: 18, ry: 16 },
+          { cx: 40, cy: 84, rx: 14, ry: 13 },
+          { cx: 20, cy: 101, rx: 22, ry: 11 },
+          { cx: 42, cy: 99, rx: 13, ry: 10 }
         ];
-        const leaves = ["#123d24", "#17492b", "#1d5733", "#25683c", "#2f7a46"];
-        const pinks = ["#6d1a4a", "#8a2260", "#a62b72", "#c13a85"];
+        const leaves = ["#1e5c33", "#267a3e", "#2f9e4f", "#3cb85c", "#55cc72"];
+        const pinks = ["#8a2260", "#b02a72", "#d63384", "#f04a9a"];
         for (let y = 38; y <= 113; y++) {
           for (let x = 0; x <= 57; x++) {
             let inside = false;
@@ -1820,7 +1826,7 @@
             if (distMin > 0.78 && edgeNoise > 0.56) continue;
             const shadePick = (y < 76 && x > 14 ? 0.25 : 0) + (1 - distMin) * 0.35 + edgeNoise * 0.4;
             TREE_PIXELS.push({ x, y, c: leaves[clamp(Math.floor(shadePick * leaves.length), 0, leaves.length - 1)] });
-            const flowerChance = x > 22 && y > 62 ? 0.11 : 0.07;
+            const flowerChance = x > 22 && y > 62 ? 0.13 : 0.085;
             if (rSeed() < flowerChance) {
               TREE_FLOWERS.push({ x, y, c: pinks[Math.floor(rSeed() * pinks.length)] });
               if (rSeed() > 0.42 && x + 1 <= 57) TREE_FLOWERS.push({ x: x + 1, y, c: pinks[Math.floor(rSeed() * pinks.length)] });
@@ -1981,19 +1987,6 @@
           px(x, 41, 1, 1, rgbCss(p.mid2));
         }
 
-        // Distant soft Sierra Madre / Cerro ridge silhouette (Nuevo León atmosphere)
-        const mtnCol = rgbCss(mixHex(rgbToHex(p.bot), "#2e485c", 0.34));
-        const mtnPts = [
-          [0, 56], [6, 51], [14, 48], [22, 52], [30, 49], [114, 49], [120, 46], [128, 51]
-        ];
-        sctx.fillStyle = mtnCol;
-        sctx.beginPath();
-        sctx.moveTo(0, 66);
-        for (const [mx, my] of mtnPts) sctx.lineTo(mx, my);
-        sctx.lineTo(W, 66);
-        sctx.closePath();
-        sctx.fill();
-
         // Lower edge backdrops (prevents any sky bleed behind car/fence)
         px(0, 65, W, 68, shadeColor("#2f4438", p, 0.55));
         px(0, 65, 32, 34, shadeColor("#455b4f", p, 0.55));
@@ -2012,27 +2005,37 @@
           }
         }
 
-        // 3. Sun / Moon arc behind roof
+        // 3. Sun / Moon wide arc over the roof (as in the space video)
         const daySpan = loc.sunsetHour - loc.sunriseHour;
         const isDay = hf >= loc.sunriseHour - 0.15 && hf <= loc.sunsetHour + 0.15;
         if (wMode !== "storm" && wMode !== "rain" && wMode !== "cloudy") {
           if (isDay) {
             const u = clamp((hf - loc.sunriseHour) / daySpan, 0, 1);
-            const sx = lerp(18, 108, u);
-            const sy = 56 - Math.sin(u * Math.PI) * 14;
-            const haloCol = u < 0.16 || u > 0.84 ? "rgba(255,190,115,0.28)" : "rgba(255,248,205,0.25)";
-            drawCirclePx(sx, sy, 10.5, haloCol);
-            drawCirclePx(sx, sy, 7.6, u < 0.14 || u > 0.86 ? "#ffd994" : "#f8f4d9");
-            drawCirclePx(sx, sy, 5.8, u < 0.14 || u > 0.86 ? "#ffefc2" : "#fffdf2");
+            const sx = lerp(18, 122, u);
+            const sy = 58 - Math.sin(u * Math.PI) * 40;
+            const lowSun = u < 0.14 || u > 0.86;
+            drawCirclePx(sx, sy, 11.5, lowSun ? "rgba(255,190,115,0.24)" : "rgba(255,248,205,0.18)");
+            drawCirclePx(sx, sy, 9.2, lowSun ? "#ffd994" : "#f8f4d9");
+            drawCirclePx(sx, sy, 7.8, lowSun ? "#ffefc2" : "#fffdf2");
           } else {
             const nightProgress = hf > loc.sunsetHour
               ? (hf - loc.sunsetHour) / (24 - daySpan)
               : (hf + (24 - loc.sunsetHour)) / (24 - daySpan);
-            const mx = lerp(66, 110, clamp(nightProgress, 0, 1));
-            const my = 44 - Math.sin(clamp(nightProgress, 0, 1) * Math.PI) * 14;
-            drawCirclePx(mx, my, 7.6, "rgba(180,210,255,0.16)");
-            drawCirclePx(mx, my, 5.0, "#e6efff");
-            drawCirclePx(mx + 2.0, my - 1.1, 4.3, rgbCss(my < 27 ? p.mid1 : p.mid2));
+            const nu = clamp(nightProgress, 0, 1);
+            const mx = lerp(30, 112, nu);
+            const my = 60 - Math.sin(nu * Math.PI) * 33;
+            // dithered halo, then big cream moon with crescent shadow
+            for (let yy = -11; yy <= 11; yy++) {
+              for (let xx = -11; xx <= 11; xx++) {
+                const d2 = xx * xx + yy * yy;
+                if (d2 > 52 && d2 <= 121 && ((xx + yy) & 1) === 0) {
+                  px(mx + xx, my + yy, 1, 1, "rgba(190,215,255,0.13)");
+                }
+              }
+            }
+            drawCirclePx(mx, my, 7.4, "#f3e9c8");
+            drawCirclePx(mx - 3.4, my - 1.6, 6.2, rgbCss(my < 30 ? p.mid1 : p.mid2));
+            drawCirclePx(mx + 2.5, my + 2.5, 1.1, "rgba(190,170,130,0.35)");
           }
         }
 
@@ -2060,14 +2063,15 @@
           drawCloud(cl.x, cl.y, cl.w, cl.h, p, wMode);
         }
 
-        // 6. Overhead power lines
-        const wireCol = shadeColor("#233640", p, 0.35);
+        // 6. Overhead power lines across the sky
+        const wireCol = shadeColor("#1c2b36", p, 0.3);
         for (let x = 0; x < W; x++) {
           const norm = x / W;
-          const sag1 = Math.sin(norm * Math.PI) * 6;
-          px(x, Math.round(35 + norm * -9 + sag1), 1, 1, wireCol);
-          px(x, Math.round(41 + norm * -9 + sag1 * 0.88), 1, 1, wireCol);
-          if (x > 28) px(x, Math.round(46 + norm * -7 + sag1 * 0.7), 1, 1, wireCol);
+          const sag = Math.sin(norm * Math.PI) * 4;
+          px(x, Math.round(21 + norm * -3 + sag), 1, 1, wireCol);
+          px(x, Math.round(27 + norm * -3 + sag * 0.92), 1, 1, wireCol);
+          px(x, Math.round(33 + norm * -3 + sag * 0.84), 1, 1, wireCol);
+          if (x > 20) px(x, Math.round(39 + norm * -2 + sag * 0.72), 1, 1, wireCol);
         }
 
         // 7. Rooftop satellite dish & small vent pipe
@@ -2087,25 +2091,25 @@
         px(116, 54, 12, 2, shadeColor("#4f3829", p));
 
         // 9. House facade (beige concrete stucco with subtle sun-direction cast shadow)
-        const stuccoMain = shadeColor("#c9bda6", p);
-        const stuccoLight = shadeColor("#e4d6bd", p);
+        const stuccoMain = shadeColor("#d9c49e", p);
+        const stuccoLight = shadeColor("#ecd9b4", p);
         const stuccoShade = shadeColor("#b5a488", p);
         const stuccoDeep = shadeColor("#8f7f67", p);
         const whiteTrim = shadeColor("#f2efe6", p);
 
-        px(31, 48, 84, 3, stuccoLight);
-        px(31, 51, 84, 2, stuccoShade);
-        px(112, 56, 14, 58, stuccoShade);
-        px(112, 55, 14, 2, stuccoLight);
-        px(32, 53, 81, 66, stuccoMain);
-        px(32, 53, 81, 2, stuccoShade);
-        px(111, 53, 2, 66, stuccoShade);
+        px(31, 44, 84, 3, stuccoLight);
+        px(31, 47, 84, 2, stuccoShade);
+        px(112, 52, 14, 62, stuccoShade);
+        px(112, 51, 14, 2, stuccoLight);
+        px(32, 49, 81, 70, stuccoMain);
+        px(32, 49, 81, 2, stuccoShade);
+        px(111, 49, 2, 70, stuccoShade);
 
         // Subtle dynamic sun shadow band under roof parapet
         if (isDay && (wMode === "clear" || wMode === "partly")) {
           const sunU = clamp((hf - loc.sunriseHour) / daySpan, 0, 1);
           const shadowDrop = Math.round(lerp(2, 5, Math.abs(sunU - 0.5) * 2));
-          px(32, 55, 79, shadowDrop, `rgba(60, 48, 32, 0.10)`);
+          px(32, 51, 79, shadowDrop, `rgba(60, 48, 32, 0.10)`);
         }
 
         const nDark = shadeColor("#c2b296", p);
@@ -2137,7 +2141,7 @@
         // Large front window
         const wx = 66, wy = 63, ww = 26, wh = 24;
         if (p.win > 0.05) {
-          drawCirclePx(wx + ww / 2, wy + wh / 2, 21, `rgba(255,190,92,${(p.win * 0.13).toFixed(2)})`);
+          drawCirclePx(wx + ww / 2, wy + wh / 2, 22, `rgba(255,190,92,${(p.win * 0.16).toFixed(2)})`);
           drawCirclePx(wx + ww / 2, wy + wh / 2, 16, `rgba(255,205,110,${(p.win * 0.13).toFixed(2)})`);
         }
         px(wx - 2, wy - 1, ww + 4, wh + 3, whiteTrim);
@@ -2151,7 +2155,7 @@
           sctx.fillRect(wx + 12 + i * 2, wy + 19 - i * 3, 2, 2);
         }
         if (p.win > 0.05) {
-          px(wx, wy, ww, wh, `rgba(255, 194, 82, ${(p.win * 0.86).toFixed(2)})`);
+          px(wx, wy, ww, wh, `rgba(252, 200, 117, ${(p.win * 0.92).toFixed(2)})`);
           px(wx + 2, wy + 2, ww - 4, wh - 5, `rgba(255, 226, 148, ${(p.win * 0.72).toFixed(2)})`);
           px(wx, wy, 3, wh, `rgba(168, 108, 46, ${(p.win * 0.65).toFixed(2)})`);
           px(wx + ww - 3, wy, 3, wh, `rgba(168, 108, 46, ${(p.win * 0.65).toFixed(2)})`);
@@ -2167,22 +2171,24 @@
         px(115, 69, 5, 15, p.win > 0.15 ? `rgba(255, 206, 108, ${Math.min(0.95, p.win).toFixed(2)})` : shadeColor("#233342", p));
         px(117, 69, 1, 15, ironCol);
 
-        // 10. Right bare tree
+        // 10. Right bare tree, tall branches into the sky
         const bark = shadeColor("#4a3d34", p);
-        const barkLight = shadeColor("#877363", p);
-        linePx(108, 120, 106, 78, bark); linePx(109, 120, 107, 78, bark);
-        linePx(107, 118, 108, 82, barkLight);
-        linePx(107, 83, 98, 63, bark);
-        linePx(107, 81, 114, 59, bark);
-        linePx(107, 88, 93, 72, bark);
-        linePx(108, 86, 120, 68, bark);
-        linePx(98, 63, 92, 52, barkLight);
-        linePx(98, 63, 101, 49, bark);
-        linePx(114, 59, 111, 46, barkLight);
-        linePx(114, 59, 119, 48, bark);
-        linePx(93, 72, 87, 63, barkLight);
-        linePx(120, 68, 125, 58, bark);
-        linePx(107, 74, 104, 54, bark);
+        const barkLight = shadeColor("#8a7663", p);
+        linePx(108, 122, 106, 72, bark); linePx(109, 122, 107, 72, bark);
+        linePx(107, 120, 108, 76, barkLight);
+        linePx(107, 78, 97, 55, bark);
+        linePx(107, 76, 115, 50, bark);
+        linePx(107, 84, 92, 65, bark);
+        linePx(108, 82, 121, 60, bark);
+        linePx(97, 55, 90, 42, barkLight);
+        linePx(97, 55, 101, 38, bark);
+        linePx(115, 50, 111, 34, barkLight);
+        linePx(115, 50, 121, 38, bark);
+        linePx(92, 65, 85, 55, barkLight);
+        linePx(121, 60, 126, 49, bark);
+        linePx(107, 68, 103, 42, bark);
+        linePx(103, 42, 99, 30, barkLight);
+        linePx(111, 34, 116, 27, bark);
 
         // 11. Bougainvillea tree
         px(24, 104, 4, 24, shadeColor("#5b4434", p));
@@ -2212,12 +2218,12 @@
 
         // 13. Yellow hanging flower pots
         const potTop = [{ x: 50, y: 107 }, { x: 61, y: 107 }, { x: 82, y: 107 }, { x: 93, y: 107 }, { x: 104, y: 107 }, { x: 115, y: 107 }];
-        const potBot = [];
-        const potMain = shadeColor("#c9a52e", p, 0.5);
-        const potRim = shadeColor("#f5da5b", p, 0.5);
-        const potDark = shadeColor("#b69012", p, 0.5);
-        const plantG = shadeColor("#369e42", p, 0.52);
-        const plantL = shadeColor("#58c456", p, 0.52);
+        const potBot = [{ x: 82, y: 121 }, { x: 93, y: 121 }, { x: 104, y: 121 }, { x: 115, y: 121 }];
+        const potMain = shadeColor("#e8b90f", p, 0.5);
+        const potRim = shadeColor("#ffd92e", p, 0.5);
+        const potDark = shadeColor("#c79a08", p, 0.5);
+        const plantG = shadeColor("#2f9e4f", p, 0.52);
+        const plantL = shadeColor("#55cc72", p, 0.52);
         for (const pt of [...potTop, ...potBot]) {
           px(pt.x - 1, pt.y - 4, 10, 4, plantG);
           px(pt.x, pt.y - 5, 8, 2, plantL);
@@ -2233,7 +2239,7 @@
         const carWhite = shadeColor("#eef3f7", p, 0.45);
         const carShade = shadeColor("#c5d0d9", p, 0.45);
         const carTrim = shadeColor("#323d47", p, 0.4);
-        const carGlass = shadeColor("#223240", p, 0.4);
+        const carGlass = shadeColor("#1d3448", p, 0.4);
         const carGlassHi = shadeColor("#80a2b8", p, 0.4);
         const tireCol = shadeColor("#15191e", p, 0.35);
         const rimCol = shadeColor("#a6b0b8", p, 0.4);
@@ -2470,7 +2476,7 @@
         conditionLabel.textContent = conditionText(hf, wMode);
         dateLabel.textContent = loc.dateLabel;
         heroOverlay.className = `hero-overlay-top ${p.mood}`;
-        const tempColor = p.mood === "night" ? "#f4f7fc" : p.mood === "dusk" ? "#1e1b29" : "#152d36";
+        const tempColor = p.mood === "night" ? "#f7ecd2" : p.mood === "dusk" ? "#20302e" : "#123f33";
         renderPixelSvg(tempPixelSvg, `${tempDisp}°`, tempColor, true);
 
         // Timeline bars
@@ -2488,16 +2494,17 @@
           const isDayBar = i >= loc.sunriseHour && i <= loc.sunsetHour;
 
           if (barIsActive) {
-            b.style.backgroundColor = isNight ? "#e8f0fc" : "#fff7e5";
+            b.style.backgroundColor = isNight ? "#fbf3d9" : "#fff7e5";
             b.style.boxShadow = isNight
-              ? "0 0 12px rgba(176, 208, 255, 0.6)"
-              : "0 0 12px rgba(255, 224, 150, 0.6)";
+              ? "0 0 12px rgba(247, 236, 210, 0.65)"
+              : "0 0 12px rgba(255, 224, 150, 0.65)";
           } else {
             b.style.boxShadow = "none";
-            if (isSunset) b.style.backgroundColor = "rgba(218, 174, 96, 0.78)";
-            else if (isSunrise) b.style.backgroundColor = "rgba(220, 176, 130, 0.65)";
-            else if (isDayBar) b.style.backgroundColor = "rgba(212, 218, 224, 0.64)";
-            else b.style.backgroundColor = "rgba(155, 148, 136, 0.56)";
+            const low = [143, 138, 124], mid = [203, 191, 165], high = [217, 185, 106];
+            const c = rel < 0.55
+              ? low.map((v, k) => Math.round(v + (mid[k] - v) * (rel / 0.55)))
+              : mid.map((v, k) => Math.round(v + (high[k] - v) * ((rel - 0.55) / 0.45)));
+            b.style.backgroundColor = `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${isDayBar ? 0.82 : 0.72})`;
           }
         }
 
@@ -2536,7 +2543,7 @@
         const rain = wMode === "storm" ? 85 : wMode === "rain" ? 65 : Math.round(sampleHourly(loc.rain, hf));
         const cloud = wMode === "storm" ? 100 : wMode === "rain" ? 90 : wMode === "cloudy" ? 85 : wMode === "partly" ? 45 : Math.round(sampleHourly(loc.clouds, hf));
 
-        const white = "#f2f6fc";
+        const white = "#f7ecd2";
         metricHumidity.innerHTML = ""; metricHumidity.appendChild(makePixelSvgElement(`${hum}%`, white));
         metricWind.innerHTML = ""; metricWind.appendChild(makePixelSvgElement(`${wind} km/h`, white));
         metricRain.innerHTML = ""; metricRain.appendChild(makePixelSvgElement(`${rain}%`, white));
