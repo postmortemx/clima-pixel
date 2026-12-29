@@ -58,8 +58,8 @@ jobs:
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.1
-          name: Clima Pixel v0.1.1
+          tag_name: v0.1.2
+          name: Clima Pixel v0.1.2
           body: |
             Widget de escritorio para Windows: tu casa pixel animada con el clima en vivo.
 
