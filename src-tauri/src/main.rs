@@ -33,6 +33,18 @@ impl WidgetState {
             }
         }
     }
+
+    fn store_always_on_top_item(&self, menu_item: CheckMenuItem<tauri::Wry>) {
+        if let Ok(mut item) = self.always_on_top_item.lock() {
+            *item = Some(menu_item);
+        }
+    }
+
+    fn store_autostart_item(&self, menu_item: CheckMenuItem<tauri::Wry>) {
+        if let Ok(mut item) = self.autostart_item.lock() {
+            *item = Some(menu_item);
+        }
+    }
 }
 
 fn main_window(app: &AppHandle) -> Result<WebviewWindow, String> {
@@ -110,7 +122,7 @@ fn set_always_on_top(
     state: State<'_, WidgetState>,
     enabled: bool,
 ) -> Result<bool, String> {
-    apply_always_on_top(&app, &state, enabled)
+    apply_always_on_top(&app, state.inner(), enabled)
 }
 
 #[tauri::command]
@@ -119,7 +131,7 @@ fn set_autostart(
     state: State<'_, WidgetState>,
     enabled: bool,
 ) -> Result<bool, String> {
-    apply_autostart(&app, &state, enabled)
+    apply_autostart(&app, state.inner(), enabled)
 }
 
 #[tauri::command]
@@ -299,13 +311,12 @@ fn main() {
                 .build()?;
 
             {
-                let state = app.state::<WidgetState>();
-                if let Ok(mut item) = state.always_on_top_item.lock() {
-                    *item = Some(always_on_top_item.clone());
-                }
-                if let Ok(mut item) = state.autostart_item.lock() {
-                    *item = Some(autostart_item.clone());
-                }
+                // Handle clonado y propio: el estado no queda prestado
+                // de `app` mientras se guardan los ítems del menú.
+                let handle = app.handle().clone();
+                let state = handle.state::<WidgetState>();
+                state.store_always_on_top_item(always_on_top_item.clone());
+                state.store_autostart_item(autostart_item.clone());
             }
 
             let mut tray = TrayIconBuilder::with_id("clima-pixel-tray")
@@ -322,11 +333,11 @@ fn main() {
                                 .lock()
                                 .map(|value| *value)
                                 .unwrap_or(false);
-                            let _ = apply_always_on_top(app, &state, !current);
+                            let _ = apply_always_on_top(app, state.inner(), !current);
                         }
                         "autostart" => {
                             let current = app.autolaunch().is_enabled().unwrap_or(false);
-                            let _ = apply_autostart(app, &state, !current);
+                            let _ = apply_autostart(app, state.inner(), !current);
                         }
                         "quit" => {
                             if let Ok(window) = main_window(app) {
