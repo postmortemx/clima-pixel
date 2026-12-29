@@ -1,0 +1,15 @@
+{
+  "name": "clima-pixel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-dist": "node scripts/prepare-dist.mjs",
+    "icon": "node scripts/make-icon.mjs && tauri icon src-tauri/icons/icon.png",
+    "tauri": "tauri",
+    "desktop:build": "npm run icon && tauri build --bundles nsis"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

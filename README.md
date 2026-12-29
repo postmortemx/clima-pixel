@@ -30,3 +30,15 @@ Clima en vivo al abrir y buscador de lugares de [Open-Meteo](https://open-meteo.
 ## Licencia
 
 MIT. Hecho por **PostMortem**.
+
+## 🖥️ Widget para PC (Windows)
+
+Descarga **`ClimaPixel-Setup.exe`** desde [Releases](https://github.com/postmortemx/clima-pixel/releases) e instálalo como cualquier programa. Te deja el ícono en el escritorio y abre una ventanita flotante sin bordes con tu casa pixel animada, la temperatura y el clima en vivo.
+
+- 🖱️ **Arrastra** la escena para mover el widget a donde quieras.
+- 👆 **Clic derecho** en el widget: cambiar zona, siempre encima, abrir al encender la PC, minimizar o cerrar.
+- 📍 Tu zona se guarda solo en tu compu, igual que en la web.
+
+> ⚠️ Como el instalador no está firmado, Windows mostrará el aviso de **«editor desconocido»**. Dale **Más información → Ejecutar de todas formas** para instalarlo.
+
+Pesa poco (usa el WebView2 que ya trae Windows). El instalador se compila automáticamente con GitHub Actions (`.github/workflows/windows.yml`) cada vez que cambia la app; el proyecto de escritorio es [Tauri](https://tauri.app/) en `src-tauri/`, sobre el mismo `index.html` de la web.
