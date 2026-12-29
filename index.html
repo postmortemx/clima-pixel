@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clima Pixel</title>
+<meta name="description" content="Clima en pixel art con datos reales. Cambia tu zona y recorre las 24 horas del día.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #10131f; color: #eef1ff;
+    min-height: 100vh; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .wrap { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { font-size: 20px; letter-spacing: .04em; }
+  h1 span { color: #ffd166; }
+  .search { display: flex; gap: 8px; flex: 1; min-width: 240px; position: relative; }
+  .search input {
+    flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #2b3150;
+    background: #171b2e; color: #eef1ff; font-size: 15px; outline: none;
+  }
+  .search input:focus { border-color: #ffd166; }
+  button {
+    padding: 10px 14px; border-radius: 10px; border: 1px solid #2b3150;
+    background: #1e2440; color: #eef1ff; font-size: 14px; cursor: pointer;
+  }
+  button:hover { background: #28305a; }
+  button.active { background: #ffd166; color: #1a1a2e; border-color: #ffd166; font-weight: 700; }
+  #results {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20;
+    background: #171b2e; border: 1px solid #2b3150; border-radius: 10px; overflow: hidden; display: none;
+  }
+  #results div { padding: 10px 12px; cursor: pointer; font-size: 14px; }
+  #results div:hover { background: #232a4a; }
+  .hero { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid #2b3150; }
+  canvas#scene { width: 100%; display: block; image-rendering: pixelated; }
+  .overlay {
+    position: absolute; inset: 0; padding: 16px; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    text-shadow: 0 2px 8px rgba(0,0,0,.55);
+  }
+  .place { font-size: 15px; font-weight: 600; }
+  .cond { font-size: 14px; opacity: .92; }
+  .bigtemp { font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .clock { font-size: 14px; opacity: .92; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .controls input[type=range] { flex: 1; min-width: 160px; accent-color: #ffd166; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+  .card { background: #171b2e; border: 1px solid #2b3150; border-radius: 12px; padding: 12px; }
+  .card .label { font-size: 11px; letter-spacing: .08em; opacity: .65; text-transform: uppercase; }
+  .card .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  h2 { font-size: 15px; opacity: .9; }
+  .hours { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .hour {
+    min-width: 62px; text-align: center; background: #171b2e; border: 1px solid #2b3150;
+    border-radius: 12px; padding: 10px 6px; cursor: pointer; flex-shrink: 0;
+  }
+  .hour:hover { border-color: #ffd166; }
+  .hour.sel { border-color: #ffd166; background: #232a4a; }
+  .hour .h { font-size: 12px; opacity: .7; }
+  .hour .t { font-size: 17px; font-weight: 700; margin: 4px 0; }
+  .hour .r { font-size: 11px; color: #7ec8ff; }
+  .days { display: flex; flex-direction: column; gap: 8px; }
+  .day {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: #171b2e; border: 1px solid #2b3150; border-radius: 12px; padding: 10px 14px; font-size: 14px;
+  }
+  .day .mm { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .day .rain { color: #7ec8ff; font-size: 13px; }
+  footer { font-size: 12px; opacity: .6; text-align: center; padding-bottom: 8px; }
+  footer a { color: #ffd166; }
+  .msg { font-size: 14px; opacity: .85; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Clima <span>Pixel</span></h1>
+    <div class="search">
+      <input id="q" type="text" placeholder="Busca tu ciudad o colonia…" autocomplete="off">
+      <button id="go">Buscar</button>
+      <div id="results"></div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <canvas id="scene" width="360" height="220"></canvas>
+    <div class="overlay">
+      <div>
+        <div class="place" id="place">Cargando…</div>
+        <div class="cond" id="cond"></div>
+      </div>
+      <div>
+        <div class="bigtemp" id="bigtemp">--°</div>
+        <div class="clock" id="clock"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="nowBtn">Ahora</button>
+    <input id="slider" type="range" min="0" max="23.99" step="0.25" value="12">
+    <button id="unitC" class="active">°C</button>
+    <button id="unitF">°F</button>
+  </div>
+
+  <div class="grid" id="cards"></div>
+
+  <h2>Por horas</h2>
+  <div class="hours" id="hours"></div>
+
+  <h2>Próximos 5 días</h2>
+  <div class="days" id="days"></div>
+
+  <p class="msg" id="msg"></p>
+  <footer>Datos de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Hecho por PostMortem · Licencia MIT</footer>
+</div>
+
+<script>
+"use strict";
+// ---------- Estado ----------
+const DEFAULT_PLACE = { name: "Monterrey", admin: "Nuevo León", country: "México", lat: 25.6866, lon: -100.3161, tz: "America/Monterrey" };
+let place = loadPlace();
+let unit = localStorage.getItem("climaPixelUnit") || "C";
+let data = null;          // respuesta de Open-Meteo
+let viewHour = null;      // hora mostrada (decimal, hora local del lugar); null = ahora
+let timer = null;
+
+function loadPlace() {
+  try {
+    const p = JSON.parse(localStorage.getItem("climaPixelPlace"));
+    if (p && typeof p.lat === "number" && typeof p.lon === "number") return p;
+  } catch (e) {}
+  return DEFAULT_PLACE;
+}
+function savePlace() { localStorage.setItem("climaPixelPlace", JSON.stringify(place)); }
+
+// ---------- Utilidades ----------
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+function fmtTemp(c) {
+  if (c == null || isNaN(c)) return "--°";
+  const v = unit === "F" ? c * 9 / 5 + 32 : c;
+  return Math.round(v) + "°";
+}
+function fmtHour(h) {
+  const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
+  const ap = hh < 12 ? "a. m." : "p. m.";
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return h12 + ":" + pad(mm) + " " + ap;
+}
+const CONDS = [
+  [[0], "Despejado", "clear"], [[1], "Mayormente despejado", "clear"],
+  [[2], "Parcialmente nublado", "partly"], [[3], "Nublado", "cloudy"],
+  [[45, 48], "Niebla", "cloudy"],
+  [[51, 53, 55, 56, 57], "Llovizna", "rain"],
+  [[61, 63, 65, 66, 67, 80, 81, 82], "Lluvia", "rain"],
+  [[71, 73, 75, 77, 85, 86], "Nieve", "snow"],
+  [[95, 96, 99], "Tormenta", "storm"]
+];
+function condOf(code) {
+  for (const [codes, label, kind] of CONDS) if (codes.includes(code)) return { label, kind };
+  return { label: "—", kind: "partly" };
+}
+
+// ---------- Datos ----------
+async function fetchWeather() {
+  $("msg").textContent = "Cargando clima…";
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + place.lat + "&longitude=" + place.lon +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
+    "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,uv_index" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max" +
+    "&timezone=auto&forecast_days=6";
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  data = await r.json();
+  $("msg").textContent = "";
+  render();
+}
+function todayIdx() { return 0; } // forecast_days empieza hoy en la zona del lugar
+function hourData(h) {
+  // h decimal 0-24 de hoy; interpola temperatura, toma el resto de la hora entera
+  const H = data.hourly, base = todayIdx() * 24;
+  const i0 = Math.min(23, Math.floor(h)), i1 = Math.min(23, i0 + 1), f = h - i0;
+  const lerp = (arr) => arr[base + i0] + (arr[base + i1] - arr[base + i0]) * f;
+  return {
+    temp: lerp(H.temperature_2m), feels: lerp(H.apparent_temperature),
+    hum: Math.round(H.relative_humidity_2m[base + i0]),
+    dew: H.dew_point_2m[base + i0],
+    rain: H.precipitation_probability[base + i0],
+    code: H.weather_code[base + i0],
+    wind: Math.round(H.wind_speed_10m[base + i0]),
+    uv: H.uv_index[base + i0]
+  };
+}
+function nowHourLocal() {
+  // hora actual en la zona del lugar según la respuesta (utc_offset_seconds)
+  const utc = Date.now() + new Date().getTimezoneOffset() * 60000;
+  const local = new Date(utc + (data.utc_offset_seconds || 0) * 1000);
+  return local.getHours() + local.getMinutes() / 60;
+}
+function sunTimes() {
+  const d = data.daily;
+  const parse = s => { const t = s.split("T")[1].split(":"); return (+t[0]) + (+t[1]) / 60; };
+  return { sunrise: parse(d.sunrise[0]), sunset: parse(d.sunset[0]),
+           sunriseTxt: d.sunrise[0].split("T")[1], sunsetTxt: d.sunset[0].split("T")[1] };
+}
+
+// ---------- Render ----------
+function render() {
+  if (!data) return;
+  const h = viewHour == null ? nowHourLocal() : viewHour;
+  const hd = hourData(h);
+  const cond = condOf(hd.code);
+  const sun = sunTimes();
+  $("place").textContent = place.name + (place.admin ? ", " + place.admin : "");
+  $("cond").textContent = cond.label;
+  $("bigtemp").textContent = fmtTemp(hd.temp);
+  $("clock").textContent = (viewHour == null ? "Ahora · " : "") + fmtHour(h);
+  $("slider").value = h;
+  $("unitC").classList.toggle("active", unit === "C");
+  $("unitF").classList.toggle("active", unit === "F");
+  drawScene(h, cond.kind, sun);
+  const cards = [
+    ["Sensación", fmtTemp(hd.feels)], ["Humedad", hd.hum + "%"],
+    ["Viento", hd.wind + " km/h"], ["Lluvia", (hd.rain == null ? "—" : hd.rain + "%")],
+    ["Índice UV", hd.uv == null ? "—" : Math.round(hd.uv)],
+    ["Rocío", fmtTemp(hd.dew)],
+    ["Amanecer", fmtHour(sun.sunrise)], ["Atardecer", fmtHour(sun.sunset)]
+  ];
+  $("cards").innerHTML = cards.map(c =>
+    '<div class="card"><div class="label">' + c[0] + '</div><div class="value">' + c[1] + "</div></div>").join("");
+  // Por horas
+  const H = data.hourly, base = todayIdx() * 24;
+  let hh = "";
+  for (let i = 0; i < 24; i++) {
+    const sel = Math.floor(h) === i ? " sel" : "";
+    hh += '<div class="hour' + sel + '" data-h="' + i + '"><div class="h">' + fmtHour(i).replace(":00 ", " ") +
+      '</div><div class="t">' + fmtTemp(H.temperature_2m[base + i]) + '</div><div class="r">' +
+      (H.precipitation_probability[base + i] == null ? "" : H.precipitation_probability[base + i] + "%") + "</div></div>";
+  }
+  $("hours").innerHTML = hh;
+  document.querySelectorAll(".hour").forEach(el =>
+    el.addEventListener("click", () => { viewHour = +el.dataset.h; render(); }));
+  // Próximos 5 días
+  const D = data.daily, dias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  let dd = "";
+  for (let i = 1; i <= 5 && i < D.time.length; i++) {
+    const fecha = new Date(D.time[i] + "T12:00:00");
+    const c = condOf(D.weather_code[i]);
+    dd += '<div class="day"><span>' + dias[fecha.getDay()] + " " + fecha.getDate() + " · " + c.label +
+      '</span><span class="rain">' + (D.precipitation_probability_max[i] == null ? "" : D.precipitation_probability_max[i] + "% lluvia") +
+      '</span><span class="mm">' + fmtTemp(D.temperature_2m_min[i]) + " · " + fmtTemp(D.temperature_2m_max[i]) + "</span></div>";
+  }
+  $("days").innerHTML = dd;
+}
+
+// ---------- Escena pixel ----------
+const cv = $("scene"), ctx = cv.getContext("2d");
+function px(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+function seeded(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+function skyColors(h, kind, sun) {
+  const day = h > sun.sunrise + 0.7 && h < sun.sunset - 0.7;
+  const dawn = Math.abs(h - sun.sunrise) <= 0.7 || Math.abs(h - sun.sunset) <= 0.7;
+  if (kind === "rain" || kind === "storm") return day ? ["#5a6a86", "#8494ad"] : ["#232b3d", "#39445c"];
+  if (kind === "cloudy") return day ? ["#8fa5bd", "#c3d2e2"] : ["#2a3247", "#454f68"];
+  if (dawn) return ["#3b3f6e", "#f2a65a"];
+  if (day) return ["#4aa3e8", "#bfe6ff"];
+  return ["#141a33", "#2c3560"];
+}
+function drawScene(h, kind, sun) {
+  const W = cv.width, H = cv.height, horizon = 168;
+  const [top, bot] = skyColors(h, kind, sun);
+  const grad = ctx.createLinearGradient(0, 0, 0, horizon);
+  grad.addColorStop(0, top); grad.addColorStop(1, bot);
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, horizon);
+  const isDay = h > sun.sunrise && h < sun.sunset;
+  // Estrellas de noche
+  if (!isDay && kind !== "rain" && kind !== "storm" && kind !== "cloudy") {
+    for (let i = 0; i < 60; i++) {
+      const x = Math.floor(seeded(i) * W), y = Math.floor(seeded(i + 99) * 110);
+      px(x, y, 2, 2, seeded(i + 7) > .5 ? "#ffffff" : "#cfd8ff");
+    }
+  }
+  // Sol / luna en arco
+  const t = isDay ? (h - sun.sunrise) / (sun.sunset - sun.sunrise)
+                  : ((h + 24 - sun.sunset) % 24) / (24 - (sun.sunset - sun.sunrise));
+  const cx = 30 + t * (W - 60), cy = 118 - Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 88;
+  if (isDay) {
+    px(cx - 11, cy - 11, 22, 22, "#ffd94d"); px(cx - 8, cy - 14, 16, 28, "#ffd94d");
+    px(cx - 14, cy - 8, 28, 16, "#ffd94d"); px(cx - 7, cy - 7, 14, 14, "#ffe98a");
+  } else {
+    px(cx - 9, cy - 9, 18, 18, "#e8ecf7"); px(cx - 6, cy - 12, 12, 24, "#e8ecf7");
+    px(cx - 12, cy - 6, 24, 12, "#e8ecf7"); px(cx + 2, cy - 10, 12, 20, top);
+  }
+  // Nubes
+  const cloudN = kind === "clear" ? 2 : kind === "partly" ? 4 : 7;
+  const cloudCol = (kind === "rain" || kind === "storm") ? "#4c5870" : (isDay ? "#ffffff" : "#3d4666");
+  for (let i = 0; i < cloudN; i++) {
+    const cxp = ((seeded(i + 31) * (W + 120) + performance.now() / 220) % (W + 120)) - 60;
+    const cyp = 18 + seeded(i + 57) * 55, s = 1 + seeded(i + 71);
+    px(cxp, cyp, 44 * s, 10, cloudCol); px(cxp + 8 * s, cyp - 7, 26 * s, 8, cloudCol);
+    px(cxp + 4 * s, cyp + 8, 34 * s, 6, cloudCol);
+  }
+  // Lluvia / nieve / tormenta
+  if (kind === "rain" || kind === "storm") {
+    ctx.fillStyle = "#9fd0ff";
+    for (let i = 0; i < 90; i++) {
+      const x = (seeded(i + 3) * W + performance.now() / 9) % W;
+      const y = (seeded(i + 41) * H + performance.now() / 3.2) % H;
+      ctx.fillRect(x, y, 2, 7);
+    }
+    if (kind === "storm" && Math.floor(performance.now() / 1400) % 3 === 0) {
+      px(268, 40, 6, 26, "#ffe94d"); px(260, 62, 10, 6, "#ffe94d"); px(262, 66, 6, 24, "#ffe94d");
+    }
+  }
+  if (kind === "snow") {
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 70; i++) {
+      const x = (seeded(i + 13) * W + Math.sin(performance.now() / 900 + i) * 8 + W) % W;
+      const y = (seeded(i + 23) * H + performance.now() / 14) % H;
+      ctx.fillRect(x, y, 3, 3);
+    }
+  }
+  // Suelo
+  px(0, horizon, W, H - horizon, kind === "snow" ? "#eef3fb" : (isDay ? "#4e9b47" : "#2c5a33"));
+  px(0, horizon, W, 5, kind === "snow" ? "#ffffff" : (isDay ? "#63b85a" : "#37703f"));
+  for (let i = 0; i < 40; i++) {
+    const x = Math.floor(seeded(i + 201) * W), y = horizon + 8 + Math.floor(seeded(i + 301) * 40);
+    px(x, y, 3, 3, isDay ? "#3d7f38" : "#24492a");
+  }
+  // Casita genérica
+  const hx = 128, hy = horizon - 62;
+  px(hx, hy + 22, 92, 40, isDay ? "#f3e2c2" : "#c9b28f");
+  px(hx - 8, hy + 12, 108, 12, "#b5523c");            // techo
+  px(hx + 6, hy, 80, 12, "#c65f45");
+  px(hx + 38, hy + 36, 18, 26, "#7a4a2b");            // puerta
+  px(hx + 51, hy + 48, 3, 3, "#ffd94d");
+  const winCol = isDay ? "#a8d8f0" : "#ffd94d";       // ventanas encendidas de noche
+  px(hx + 10, hy + 32, 16, 14, winCol); px(hx + 66, hy + 32, 16, 14, winCol);
+  px(hx + 17, hy + 32, 2, 14, "#7a4a2b"); px(hx + 73, hy + 32, 2, 14, "#7a4a2b");
+  // Árbol
+  px(268, horizon - 34, 8, 34, "#7a4a2b");
+  const leaf = isDay ? "#3d8b3a" : "#27592c";
+  px(246, horizon - 74, 52, 30, leaf); px(254, horizon - 86, 36, 14, leaf); px(252, horizon - 48, 40, 12, leaf);
+  px(258, horizon - 66, 5, 5, "#e86a92"); px(282, horizon - 58, 5, 5, "#e86a92"); px(270, horizon - 78, 5, 5, "#ffd94d");
+  // Gatito en el suelo
+  const gx = 84, gy = horizon + 16, cat = "#3a3a44";
+  px(gx, gy, 20, 9, cat); px(gx + 16, gy - 7, 10, 9, cat);           // cuerpo y cabeza
+  px(gx + 17, gy - 11, 3, 4, cat); px(gx + 23, gy - 11, 3, 4, cat);  // orejas
+  px(gx - 8, gy - 6, 8, 3, cat);                                      // cola
+  px(gx + 21, gy - 4, 2, 2, "#ffd94d");                               // ojo
+  px(gx + 2, gy + 9, 4, 5, cat); px(gx + 14, gy + 9, 4, 5, cat);      // patas
+}
+// Animación suave (nubes, lluvia) solo redibuja la escena
+setInterval(() => { if (data) { const h = viewHour == null ? nowHourLocal() : viewHour;
+  drawScene(h, condOf(hourData(h).code).kind, sunTimes()); } }, 120);
+
+// ---------- Controles ----------
+$("slider").addEventListener("input", e => { viewHour = +e.target.value; render(); });
+$("nowBtn").addEventListener("click", () => { viewHour = null; render(); });
+$("unitC").addEventListener("click", () => { unit = "C"; localStorage.setItem("climaPixelUnit", unit); render(); });
+$("unitF").addEventListener("click", () => { unit = "F"; localStorage.setItem("climaPixelUnit", unit); render(); });
+
+// ---------- Buscador de zona ----------
+async function searchPlace() {
+  const q = $("q").value.trim();
+  if (q.length < 2) return;
+  const url = "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) +
+    "&count=6&language=es&format=json";
+  const r = await fetch(url);
+  const j = await r.json();
+  const box = $("results");
+  if (!j.results || !j.results.length) {
+    box.innerHTML = "<div>Sin resultados para «" + q + "»</div>"; box.style.display = "block"; return;
+  }
+  box.innerHTML = "";
+  j.results.forEach(p => {
+    const d = document.createElement("div");
+    d.textContent = p.name + (p.admin1 ? ", " + p.admin1 : "") + (p.country ? " · " + p.country : "");
+    d.addEventListener("click", () => {
+      place = { name: p.name, admin: p.admin1 || "", country: p.country || "",
+                lat: p.latitude, lon: p.longitude, tz: p.timezone || "" };
+      savePlace(); box.style.display = "none"; $("q").value = ""; viewHour = null;
+      fetchWeather().catch(err => { $("msg").textContent = "No se pudo cargar el clima: " + err.message; });
+    });
+    box.appendChild(d);
+  });
+  box.style.display = "block";
+}
+$("go").addEventListener("click", searchPlace);
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") searchPlace(); });
+document.addEventListener("click", e => { if (!e.target.closest(".search")) $("results").style.display = "none"; });
+
+// ---------- Inicio ----------
+fetchWeather().catch(err => { $("msg").textContent = "No se pudo cargar el clima: " + err.message; });
+timer = setInterval(() => { if (viewHour == null) fetchWeather().catch(() => {}); }, 15 * 60 * 1000);
+</script>
+</body>
+</html>
