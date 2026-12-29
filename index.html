@@ -129,14 +129,20 @@ let data = null;          // respuesta de Open-Meteo
 let viewHour = null;      // hora mostrada (decimal, hora local del lugar); null = ahora
 let timer = null;
 
+// Clave versionada: ignora lugares guardados por versiones anteriores.
+// Solo se respeta un lugar si el usuario lo eligió en el buscador (chosen: true);
+// en cualquier otro caso el defecto es Monterrey, Nuevo León, con coordenadas fijas.
+const PLACE_KEY = "climaPixelPlaceV2";
 function loadPlace() {
   try {
-    const p = JSON.parse(localStorage.getItem("climaPixelPlace"));
-    if (p && typeof p.lat === "number" && typeof p.lon === "number") return p;
+    const p = JSON.parse(localStorage.getItem(PLACE_KEY));
+    if (p && p.chosen === true && typeof p.name === "string" && p.name &&
+        typeof p.lat === "number" && typeof p.lon === "number" &&
+        p.lat >= -90 && p.lat <= 90 && p.lon >= -180 && p.lon <= 180) return p;
   } catch (e) {}
   return DEFAULT_PLACE;
 }
-function savePlace() { localStorage.setItem("climaPixelPlace", JSON.stringify(place)); }
+function savePlace() { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); }
 
 // ---------- Utilidades ----------
 const $ = id => document.getElementById(id);
@@ -383,7 +389,7 @@ async function searchPlace() {
     d.textContent = p.name + (p.admin1 ? ", " + p.admin1 : "") + (p.country ? " · " + p.country : "");
     d.addEventListener("click", () => {
       place = { name: p.name, admin: p.admin1 || "", country: p.country || "",
-                lat: p.latitude, lon: p.longitude, tz: p.timezone || "" };
+                lat: p.latitude, lon: p.longitude, tz: p.timezone || "", chosen: true };
       savePlace(); box.style.display = "none"; $("q").value = ""; viewHour = null;
       fetchWeather().catch(err => { $("msg").textContent = "No se pudo cargar el clima: " + err.message; });
     });
