@@ -88,6 +88,15 @@
       image-rendering: crisp-edges;
       opacity: 0;
       pointer-events: none;
+      will-change: opacity;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
     #sceneCanvas {
       position: absolute;
@@ -1171,6 +1180,7 @@
         <button class="chip-btn" data-weather="cloudy">☁️ Nublado</button>
         <button class="chip-btn" data-weather="rain">🌧️ Lluvia</button>
         <button class="chip-btn" data-weather="storm">⛈️ Tormenta</button>
+        <button class="chip-btn" data-weather="snow">❄️ Nieve</button>
       </div>
 
       <div class="sheet-group-label">Preferencias</div>
@@ -1617,6 +1627,7 @@
         const loc = curLoc();
         const isNight = hf < loc.sunriseHour - 0.15 || hf > loc.sunsetHour + 0.15;
         if (wMode === "storm") return "Tormenta eléctrica";
+        if (wMode === "snow") return "Nieve";
         if (wMode === "rain") return "Lluvia ligera";
         if (wMode === "cloudy") return "Nublado";
         if (wMode === "partly") return isNight ? "Nubes dispersas" : "Parcialmente nublado";
@@ -1627,6 +1638,7 @@
 
       function wmoToKind(code) {
         if (code >= 95) return "storm";
+        if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
         if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
         if (code === 3 || code === 45 || code === 48) return "cloudy";
         if (code === 1 || code === 2) return "partly";
@@ -1694,6 +1706,12 @@
           p.light *= 0.72;
           p.stars = 0;
           p.win = Math.max(p.win, 0.58);
+        } else if (wMode === "snow") {
+          p.top = mixHex(rgbToHex(p.top), "#5d7184", 0.5);
+          p.bot = mixHex(rgbToHex(p.bot), "#aebfca", 0.42);
+          p.light *= 0.88;
+          p.stars = 0;
+          p.win = Math.max(p.win, 0.4);
         } else if (wMode === "storm") {
           p.top = mixHex(rgbToHex(p.top), "#1a2433", 0.8);
           p.mid1 = mixHex(rgbToHex(p.mid1), "#253346", 0.78);
@@ -1924,6 +1942,9 @@
         atardecer: document.getElementById("photoAtardecer")
       };
       let lastPhotoFilter = "";
+      const shownPhotoWeights = { noche: 0, amanecer: 0, dia: 0, atardecer: 0 };
+      let photoWeightsInit = false;
+      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
       function updateScenePhotos(hf, loc, wMode) {
         const sr = loc.sunriseHour, ss = loc.sunsetHour;
         const stops = [
@@ -1941,10 +1962,18 @@
             break;
           }
         }
-        for (const k in scenePhotos) scenePhotos[k].style.opacity = weights[k].toFixed(3);
+        // Suaviza el crossfade entre escenas al recorrer las horas.
+        const ease = (!photoWeightsInit || reducedMotionQuery.matches) ? 1 : 0.16;
+        for (const k in scenePhotos) {
+          shownPhotoWeights[k] += (weights[k] - shownPhotoWeights[k]) * ease;
+          if (Math.abs(weights[k] - shownPhotoWeights[k]) < 0.002) shownPhotoWeights[k] = weights[k];
+          scenePhotos[k].style.opacity = shownPhotoWeights[k].toFixed(3);
+        }
+        photoWeightsInit = true;
         const filter = wMode === "storm" ? "saturate(.58) brightness(.66)"
           : wMode === "rain" ? "saturate(.66) brightness(.79)"
           : wMode === "cloudy" ? "saturate(.76) brightness(.88)"
+          : wMode === "snow" ? "saturate(.78) brightness(.96)"
           : wMode === "partly" ? "saturate(.92) brightness(.97)" : "none";
         if (filter !== lastPhotoFilter) {
           lastPhotoFilter = filter;
@@ -2024,31 +2053,143 @@
         if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt);
         const windSpeed = sampleHourly(loc.wind, hf);
 
-        // Escena real del espacio (foto) + efectos encima
+        // Escena real del espacio (imagen) + animación encima, sin tocar el dibujo.
+        // Del video: el movimiento principal es recorrer horas (sol/luna en arco,
+        // paleta, ventana encendida de noche); en reposo todo es sutil.
         updateScenePhotos(hf, loc, wMode);
         sctx.clearRect(0, 0, W, H);
-        const cloudCountFx = wMode === "clear" ? 0 : wMode === "partly" ? 2 : 4;
+        const reduced = reducedMotionQuery.matches;
+        const at = reduced ? 0 : tSec; // tiempo de animación (congelado si reduced-motion)
+        const cloudiness = sampleHourly(loc.clouds, hf);
+        const wet = wMode === "rain" || wMode === "storm";
+        const overcast = wet || wMode === "cloudy" || wMode === "snow";
+
+        // Estrellas titilantes + estrella fugaz ocasional (noche despejada)
+        if (p.stars > 0.04 && !overcast) {
+          for (const st of STARS) {
+            const tw = reduced ? 0.75 : 0.55 + 0.45 * Math.sin(at * 1.7 + st.phase);
+            sctx.globalAlpha = clamp(p.stars * tw, 0, 1) * 0.9;
+            px(st.x, Math.min(st.y, 46), st.big ? 2 : 1, 1, "#fff6d8");
+            if (st.big) px(st.x, Math.min(st.y, 46) + 1, 1, 1, "#fff6d8");
+          }
+          sctx.globalAlpha = 1;
+          if (!reduced && p.stars > 0.55) {
+            const cycle = 11, ph = at % cycle;
+            if (ph < 0.9) {
+              const seedN = Math.floor(at / cycle);
+              const sx0 = 18 + ((seedN * 37) % 70), sy0 = 8 + ((seedN * 13) % 16);
+              const k = ph / 0.9;
+              for (let i = 0; i < 7; i++) {
+                const kk = k - i * 0.035;
+                if (kk < 0) continue;
+                sctx.globalAlpha = (1 - k) * (1 - i / 7) * 0.95;
+                px(sx0 + kk * 34, sy0 + kk * 13, 2, 1, "#ffffff");
+              }
+              sctx.globalAlpha = 1;
+            }
+          }
+        }
+
+        // Nubes a la deriva según nubosidad / condición
+        const cloudCountFx = wMode === "clear" ? (cloudiness > 18 ? 1 : 0)
+          : wMode === "partly" ? 2 : wMode === "snow" ? 3 : 4;
+        sctx.globalAlpha = wMode === "partly" ? 0.55 : 0.82;
         for (let i = 0; i < cloudCountFx; i++) {
           const c = CLOUDS[i];
-          const cx = ((c.x + tSec * c.speed) % (W + 44)) - 22;
-          drawCloud(cx, c.y - 14, c.w, c.h, p, wMode);
+          const drift = reduced ? 0 : at * c.speed * (0.7 + windSpeed / 28);
+          const cx = ((c.x + drift) % (W + 44)) - 22;
+          drawCloud(cx, c.y - 16, c.w, c.h, p, wMode === "snow" ? "cloudy" : wMode);
         }
-        if (wMode === "rain" || wMode === "storm") {
+        sctx.globalAlpha = 1;
+
+        // Brillo cálido de la ventana que respira (de noche, sobre la ventana real)
+        if (p.win > 0.08) {
+          const breathe = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(at * 0.9);
+          const glow = (gx, gy, r, a) => {
+            const g = sctx.createRadialGradient(gx, gy, 1, gx, gy, r);
+            g.addColorStop(0, `rgba(255,196,96,${a.toFixed(3)})`);
+            g.addColorStop(1, "rgba(255,196,96,0)");
+            sctx.fillStyle = g;
+            sctx.fillRect(gx - r, gy - r, r * 2, r * 2);
+          };
+          sctx.globalCompositeOperation = "lighter";
+          glow(79, 91, 27, p.win * (0.05 + 0.045 * breathe));
+          glow(114, 94, 11, p.win * (0.04 + 0.03 * breathe));
+          sctx.globalCompositeOperation = "source-over";
+        }
+
+        // Pétalos de bugambilia cayendo suave desde el árbol de la izquierda
+        if (!wet && wMode !== "snow") {
+          const petalAlpha = p.mood === "night" ? 0.5 : 0.85;
+          for (const dp of DRIFT_PETALS) {
+            const fall = reduced ? 0 : (at * dp.vy * 0.55) % 82;
+            const py2 = 56 + ((dp.y - 55 + fall) % 82);
+            const px2 = 3 + ((dp.x + (reduced ? 0 : at * dp.vx * 0.32)) % 54)
+              + Math.sin(at * 1.3 + dp.phase) * 1.6;
+            sctx.globalAlpha = petalAlpha * (0.55 + 0.45 * Math.sin(at * 2 + dp.phase));
+            px(px2, py2, 2, 1, dp.c);
+            px(px2, py2 + 1, 1, 1, dp.c);
+          }
+          sctx.globalAlpha = 1;
+        }
+
+        // Luciérnagas al anochecer / de noche
+        if (p.win > 0.35 && !wet && wMode !== "snow" && !reduced) {
+          for (const f of FIREFLIES) {
+            const fx = f.bx + Math.sin(at * f.spd + f.phase) * 5;
+            const fy = f.by + Math.cos(at * f.spd * 0.8 + f.phase) * 3.5;
+            const a = Math.max(0, Math.sin(at * 1.4 + f.phase * 2)) * 0.85;
+            if (a < 0.05) continue;
+            sctx.globalAlpha = a * 0.35;
+            px(fx - 1, fy, 3, 1, "#ffe98a"); px(fx, fy - 1, 1, 3, "#ffe98a");
+            sctx.globalAlpha = a;
+            px(fx, fy, 1, 1, "#fff7c4");
+          }
+          sctx.globalAlpha = 1;
+        }
+
+        // Lluvia / tormenta / nieve
+        if (wet) {
           sctx.fillStyle = "rgba(190,220,255,0.75)";
           for (const d of RAINDROPS) {
-            const ry = (d.y + tSec * d.speed) % H;
+            const ry = reduced ? d.y : (d.y + at * d.speed) % H;
             const rx = (d.x + ry * 0.12) % W;
             sctx.fillRect(Math.round(rx), Math.round(ry), 1, d.len);
           }
+          if (!reduced) {
+            sctx.fillStyle = "rgba(200,228,255,0.5)";
+            for (const sp of SPLASHES) {
+              const k = ((at * 1.6 + sp.phase) % 1);
+              if (k < 0.45) sctx.fillRect(Math.round(sp.x - k * 3), sp.y, Math.round(1 + k * 6), 1);
+            }
+          }
+        } else if (wMode === "snow") {
+          sctx.fillStyle = "rgba(255,255,255,0.92)";
+          for (const d of RAINDROPS) {
+            const ry = reduced ? d.y : (d.y + at * d.speed * 0.16) % H;
+            const rx = (d.x + Math.sin(at * 0.9 + d.y) * 2.4 + W) % W;
+            const sz = d.len > 3 ? 2 : 1;
+            sctx.fillRect(Math.round(rx), Math.round(ry), sz, sz);
+          }
         }
-        if (state.catPetTimer > 0) {
-          const hy = Math.round(112 - (1.6 - state.catPetTimer) * 7);
-          const hx = 24;
+
+        // Gato real del March: corazoncito ocasional + al acariciarlo
+        const drawHeart = (hx, hy, alpha) => {
+          sctx.globalAlpha = alpha;
           px(hx, hy, 2, 2, "#ef5c9e"); px(hx + 3, hy, 2, 2, "#ef5c9e");
           px(hx, hy + 2, 5, 2, "#ef5c9e"); px(hx + 1, hy + 4, 3, 1, "#ef5c9e");
           px(hx + 2, hy + 5, 1, 1, "#ef5c9e");
+          sctx.globalAlpha = 1;
+        };
+        if (state.catPetTimer > 0) {
+          drawHeart(23, Math.round(120 - (1.6 - state.catPetTimer) * 7), 1);
+          drawHeart(29, Math.round(124 - (1.6 - state.catPetTimer) * 5), 0.75);
+        } else if (!reduced) {
+          const ph = at % 14;
+          if (ph < 1.6) drawHeart(24, Math.round(122 - ph * 4), Math.sin((ph / 1.6) * Math.PI) * 0.9);
         }
-        if (lightningFlash > 0) {
+
+        if (lightningFlash > 0 && !reduced) {
           px(0, 0, W, H, `rgba(235, 245, 255, ${(lightningFlash * 1.4).toFixed(2)})`);
         }
         requestAnimationFrame(renderScene);
