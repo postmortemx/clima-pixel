@@ -1,0 +1,6 @@
+{
+  "appId": "com.postmortem.climapixel",
+  "appName": "Clima Pixel",
+  "webDir": "dist",
+  "backgroundColor": "#0a0f1a"
+}

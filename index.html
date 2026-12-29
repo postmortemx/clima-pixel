@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Clima · Real de Palmas</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230b111c'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23ffce47'/%3E%3C/svg%3E" />
   <style>
@@ -44,7 +44,9 @@
     body {
       display: flex;
       justify-content: center;
-      padding: 14px 10px 30px;
+      padding:
+        calc(14px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 10px
+        calc(30px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
       background:
         radial-gradient(ellipse 120% 42% at 50% 0%, var(--ambient-glow) 0%, rgba(11, 17, 28, 0.85) 55%, #070b12 100%);
       transition: background 0.6s ease;
@@ -1556,6 +1558,33 @@
         }
       }
 
+      const CACHE_KEY = "climaPixelForecastV1";
+      const CACHE_FIELDS = ["temps", "humidity", "rain", "clouds", "wind", "codes", "feels", "dew", "uv",
+        "daily", "windDir", "sunriseHour", "sunsetHour", "timezone", "updatedLabel", "fetchedAt"];
+
+      function saveForecast(loc) {
+        try {
+          const data = { id: loc.id };
+          CACHE_FIELDS.forEach((k) => { data[k] = loc[k]; });
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        } catch (_) {}
+      }
+
+      // Solo sirve si es del mismo lugar y del mismo día.
+      function loadForecast(loc) {
+        try {
+          const data = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+          if (!data || data.id !== loc.id || dayKey(data, data.fetchedAt) !== dayKey(data, Date.now())) return;
+          CACHE_FIELDS.forEach((k) => { loc[k] = data[k]; });
+          loc.source = "Open-Meteo (guardado)";
+          loc.liveLoaded = true;
+        } catch (_) {}
+      }
+
+      function dayKey(loc, when) {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: loc.timezone || undefined }).format(new Date(when));
+      }
+
       function savePlace(loc) {
         try {
           localStorage.setItem(PLACE_STORAGE_KEY, JSON.stringify({
@@ -1667,6 +1696,12 @@
         return (b * alpha) / (a - alpha);
       }
 
+      function uvInfo(value) {
+        const val = Math.max(0, Math.round(value));
+        const label = val <= 2 ? "Bajo" : val <= 5 ? "Moderado" : val <= 7 ? "Alto" : val <= 10 ? "Muy alto" : "Extremo";
+        return { val, label };
+      }
+
       function computeUV(hf, wMode) {
         const loc = curLoc();
         if (hf < loc.sunriseHour || hf > loc.sunsetHour) return { val: 0, label: "Bajo" };
@@ -1700,6 +1735,8 @@
       function effectiveWeather(hf) {
         if (state.weatherOverride !== "auto") return state.weatherOverride;
         const loc = curLoc();
+        // Con datos en vivo manda el código del cielo, no la probabilidad de lluvia.
+        if (loc.codes) return wmoToKind(loc.codes[Math.floor(hf) % 24]);
         const cl = sampleHourly(loc.clouds, hf);
         const rn = sampleHourly(loc.rain, hf);
         if (rn >= 55) return "storm";
@@ -2668,9 +2705,10 @@
 
         // Metrics
         const hum = Math.round(sampleHourly(loc.humidity, hf));
-        const wind = Math.round(sampleHourly(loc.wind, hf)) + (wMode === "storm" ? 18 : wMode === "rain" ? 7 : 0);
-        const rain = wMode === "storm" ? 85 : wMode === "rain" ? 65 : Math.round(sampleHourly(loc.rain, hf));
-        const cloud = wMode === "storm" ? 100 : wMode === "rain" ? 90 : wMode === "cloudy" ? 85 : wMode === "partly" ? 45 : Math.round(sampleHourly(loc.clouds, hf));
+        const sim = state.weatherOverride !== "auto";
+        const wind = Math.round(sampleHourly(loc.wind, hf)) + (!sim ? 0 : wMode === "storm" ? 18 : wMode === "rain" ? 7 : 0);
+        const rain = sim && wMode === "storm" ? 85 : sim && wMode === "rain" ? 65 : Math.round(sampleHourly(loc.rain, hf));
+        const cloud = !sim ? Math.round(sampleHourly(loc.clouds, hf)) : wMode === "storm" ? 100 : wMode === "rain" ? 90 : wMode === "cloudy" ? 85 : wMode === "partly" ? 45 : Math.round(sampleHourly(loc.clouds, hf));
 
         const white = "#f2f6fc";
         metricHumidity.innerHTML = ""; metricHumidity.appendChild(makePixelSvgElement(`${hum}%`, white));
@@ -2692,9 +2730,9 @@
         }
 
         // Secondary strip
-        const feelsC = computeFeelsLike(tempC, hum, wind);
-        const dewC = computeDewPoint(tempC, hum);
-        const uv = computeUV(hf, wMode);
+        const feelsC = loc.feels && !sim ? sampleHourly(loc.feels, hf) : computeFeelsLike(tempC, hum, wind);
+        const dewC = loc.dew && !sim ? sampleHourly(loc.dew, hf) : computeDewPoint(tempC, hum);
+        const uv = loc.uv && !sim ? uvInfo(sampleHourly(loc.uv, hf)) : computeUV(hf, wMode);
         subFeels.textContent = `${toDisplayTemp(feelsC)}°`;
         subUV.textContent = `${uv.val} · ${uv.label}`;
         subDew.textContent = `${toDisplayTemp(dewC)}°`;
@@ -3024,7 +3062,7 @@
           const params = new URLSearchParams({
             latitude: String(loc.lat),
             longitude: String(loc.lon),
-            hourly: "temperature_2m,relative_humidity_2m,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m",
+            hourly: "temperature_2m,relative_humidity_2m,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code,apparent_temperature,dew_point_2m,uv_index",
             daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
             forecast_days: "5",
             timezone: "auto"
@@ -3044,6 +3082,11 @@
             loc.rain = round24(data.hourly.precipitation_probability);
             loc.clouds = round24(data.hourly.cloud_cover);
             loc.wind = round24(data.hourly.wind_speed_10m);
+            const real24 = (arr) => (arr?.length >= 24 && arr.slice(0, 24).every(Number.isFinite)) ? arr.slice(0, 24) : null;
+            loc.codes = real24(data.hourly.weather_code);
+            loc.feels = real24(data.hourly.apparent_temperature);
+            loc.dew = real24(data.hourly.dew_point_2m);
+            loc.uv = real24(data.hourly.uv_index);
             if (data.timezone) loc.timezone = data.timezone;
             refreshLocClock(loc);
             const nowIdx = Math.min(23, Math.floor(loc.defaultNow));
@@ -3071,6 +3114,8 @@
             } catch (_) {
               loc.updatedLabel = `hoy, ${new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}`;
             }
+            loc.fetchedAt = Date.now();
+            saveForecast(loc);
             liveSuccess = true;
           }
         } catch (_) {
@@ -3122,9 +3167,10 @@
           const hf = state.hourFloat;
           const wMode = effectiveWeather(hf);
           const hum = Math.round(sampleHourly(loc.humidity, hf));
-          const wind = Math.round(sampleHourly(loc.wind, hf)) + (wMode === "storm" ? 18 : wMode === "rain" ? 7 : 0);
-          const rain = wMode === "storm" ? 85 : wMode === "rain" ? 65 : Math.round(sampleHourly(loc.rain, hf));
-          const cloud = wMode === "storm" ? 100 : wMode === "rain" ? 90 : wMode === "cloudy" ? 85 : wMode === "partly" ? 45 : Math.round(sampleHourly(loc.clouds, hf));
+          const sim = state.weatherOverride !== "auto";
+        const wind = Math.round(sampleHourly(loc.wind, hf)) + (!sim ? 0 : wMode === "storm" ? 18 : wMode === "rain" ? 7 : 0);
+          const rain = sim && wMode === "storm" ? 85 : sim && wMode === "rain" ? 65 : Math.round(sampleHourly(loc.rain, hf));
+          const cloud = !sim ? Math.round(sampleHourly(loc.clouds, hf)) : wMode === "storm" ? 100 : wMode === "rain" ? 90 : wMode === "cloudy" ? 85 : wMode === "partly" ? 45 : Math.round(sampleHourly(loc.clouds, hf));
           const tips = {
             humidity: `Humedad ${hum}% · ${hum < 35 ? "Ambiente seco y agradable" : hum < 65 ? "Humedad confortable" : "Ambiente húmedo"}`,
             wind: `Viento ${wind} km/h del ${loc.windDir} · ${wind < 12 ? "Brisa ligera" : wind < 22 ? "Viento moderado" : "Rachas fuertes"}`,
@@ -3327,11 +3373,37 @@
 
       // Boot: real date/time first, then live weather (embedded data is fallback only).
       refreshLocClock(curLoc());
+      loadForecast(curLoc());
       state.hourFloat = curLoc().defaultNow;
       updateUI();
       renderForecast();
       requestAnimationFrame(renderScene);
       fetchLiveWeather(curLoc(), { silent: true });
+
+      // Mantiene la hora al día y vuelve a pedir el clima cada 30 min o al regresar a la app.
+      let lastNow = curLoc().defaultNow;
+      function keepFresh() {
+        if (document.hidden) return;
+        const wasLive = Math.abs(state.hourFloat - lastNow) < 0.08;
+        const loc = refreshLocClock(curLoc());
+        lastNow = loc.defaultNow;
+        if (wasLive && !state.autoplay && !state.holdPlay && !state.isDragging) state.hourFloat = lastNow;
+        updateUI();
+        if (!loc.fetchedAt || Date.now() - loc.fetchedAt > 30 * 60 * 1000) fetchLiveWeather(loc, { silent: true });
+      }
+      setInterval(keepFresh, 60 * 1000);
+      document.addEventListener("visibilitychange", keepFresh);
+      window.addEventListener("online", keepFresh);
+
+      // Android: el botón "atrás" cierra primero el panel abierto.
+      const nativeApp = window.Capacitor?.Plugins?.App;
+      if (nativeApp) {
+        nativeApp.addListener("backButton", () => {
+          const open = document.querySelectorAll(".sheet-backdrop.open");
+          if (open.length) open.forEach((s) => s.classList.remove("open"));
+          else nativeApp.exitApp();
+        });
+      }
     })();
   </script>
 </body>

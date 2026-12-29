@@ -42,3 +42,11 @@ Descarga **`ClimaPixel-Setup.exe`** desde [Releases](https://github.com/postmort
 > ⚠️ Como el instalador no está firmado, Windows mostrará el aviso de **«editor desconocido»**. Dale **Más información → Ejecutar de todas formas** para instalarlo.
 
 Pesa poco (usa el WebView2 que ya trae Windows). El instalador se compila automáticamente con GitHub Actions (`.github/workflows/windows.yml`) cada vez que cambia la app; el proyecto de escritorio es [Tauri](https://tauri.app/) en `src-tauri/`, sobre el mismo `index.html` de la web.
+
+## 📱 App para Android
+
+Descarga **`ClimaPixel.apk`** desde [Releases](https://github.com/postmortemx/clima-pixel/releases), ábrelo en tu teléfono y permite la instalación. Requiere Android 8 o más nuevo.
+
+Se compila con GitHub Actions (`.github/workflows/android.yml`) usando [Capacitor](https://capacitorjs.com/), sobre el mismo `index.html` de la web.
+
+> ⚠️ Es un APK de pruebas (firma de depuración). Para instalar una versión nueva puede que tengas que desinstalar la anterior.

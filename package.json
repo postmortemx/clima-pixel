@@ -1,6 +1,6 @@
 {
   "name": "clima-pixel",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,12 @@
     "desktop:build": "npm run icon && tauri build --bundles nsis"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@tauri-apps/cli": "^2"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1"
   }
 }
