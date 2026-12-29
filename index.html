@@ -127,7 +127,7 @@
     }
 
     .hero-overlay-top.night {
-      color: #f3f6fc;
+      color: #f7ecd2;
       text-shadow: 0 2px 8px rgba(4, 10, 22, 0.78);
     }
 
@@ -157,7 +157,7 @@
     }
 
     .hero-location {
-      font-size: clamp(20px, 5.4vw, 24px);
+      font-size: clamp(26px, 7.2vw, 34px);
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.1;
@@ -183,6 +183,7 @@
       opacity: 0.82;
     }
 
+    .temp-sparkles{color:#f7ecd2;font-size:15px;margin:2px 2px 0 0;text-shadow:0 0 6px rgba(247,236,210,.8)}
     .hero-temp-wrap {
       display: flex;
       align-items: flex-start;
@@ -191,7 +192,7 @@
     }
 
     #tempPixelSvg {
-      height: clamp(38px, 11vw, 48px);
+      height: clamp(52px, 15vw, 68px);
       width: auto;
       display: block;
       transition: filter 0.3s ease;
@@ -475,6 +476,7 @@
       }
     }
 
+    .metric-card.static{cursor:default;color:#f7ecd2;font-weight:700}
     .metric-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-card);
@@ -997,7 +999,7 @@
           <div class="hero-condition" id="conditionLabel">Despejado</div>
           <div class="hero-date" id="dateLabel">Lunes, 28 de diciembre</div>
         </div>
-        <div class="hero-temp-wrap">
+        <div class="hero-temp-wrap"><span class="temp-sparkles" aria-hidden="true">✦</span>
           <svg id="tempPixelSvg" aria-label="Temperatura actual"></svg>
         </div>
       </div>
@@ -1078,20 +1080,10 @@
       </button>
     </section>
 
-    <!-- Compact Secondary Atmospheric Strip -->
-    <section class="substats-strip" aria-label="Detalles térmicos y UV">
-      <div class="substat-pill">
-        <span class="substat-label">Sensación</span>
-        <span class="substat-val" id="subFeels">19°</span>
-      </div>
-      <div class="substat-pill">
-        <span class="substat-label">Índice UV</span>
-        <span class="substat-val" id="subUV">4 · Moderado</span>
-      </div>
-      <div class="substat-pill">
-        <span class="substat-label">Rocío</span>
-        <span class="substat-val" id="subDew">-1°</span>
-      </div>
+    <section class="metrics-grid" aria-label="Detalles térmicos y UV" style="margin-top:-3px">
+      <div class="metric-card static"><span class="metric-label">SENSACIÓN</span><div class="metric-value" id="subFeels">19°</div></div>
+      <div class="metric-card static"><span class="metric-label">ÍNDICE UV</span><div class="metric-value" id="subUV">4 · Moderado</div></div>
+      <div class="metric-card static"><span class="metric-label">ROCÍO</span><div class="metric-value" id="subDew">-1°</div></div>
     </section>
 
     <!-- 5-Day Forecast Card -->
@@ -1800,17 +1792,17 @@
       const TREE_FLOWERS = [];
       (function buildBougainvillea() {
         const lobes = [
-          { cx: 14, cy: 64, rx: 16, ry: 18 },
-          { cx: 29, cy: 68, rx: 18, ry: 19 },
+          { cx: 14, cy: 58, rx: 16, ry: 20 },
+          { cx: 29, cy: 62, rx: 18, ry: 21 },
           { cx: 12, cy: 84, rx: 17, ry: 18 },
           { cx: 27, cy: 86, rx: 18, ry: 17 },
           { cx: 40, cy: 82, rx: 14, ry: 14 },
           { cx: 20, cy: 100, rx: 22, ry: 12 },
           { cx: 42, cy: 98, rx: 13, ry: 11 }
         ];
-        const leaves = ["#1d6b2d", "#288437", "#369c41", "#49b54f", "#64c95f"];
-        const pinks = ["#9e1c57", "#cb2c75", "#eb4590", "#f76eab"];
-        for (let y = 44; y <= 113; y++) {
+        const leaves = ["#123d24", "#17492b", "#1d5733", "#25683c", "#2f7a46"];
+        const pinks = ["#6d1a4a", "#8a2260", "#a62b72", "#c13a85"];
+        for (let y = 38; y <= 113; y++) {
           for (let x = 0; x <= 57; x++) {
             let inside = false;
             let distMin = 99;
@@ -1828,7 +1820,7 @@
             if (distMin > 0.78 && edgeNoise > 0.56) continue;
             const shadePick = (y < 76 && x > 14 ? 0.25 : 0) + (1 - distMin) * 0.35 + edgeNoise * 0.4;
             TREE_PIXELS.push({ x, y, c: leaves[clamp(Math.floor(shadePick * leaves.length), 0, leaves.length - 1)] });
-            const flowerChance = x > 22 && y > 62 ? 0.21 : 0.13;
+            const flowerChance = x > 22 && y > 62 ? 0.11 : 0.07;
             if (rSeed() < flowerChance) {
               TREE_FLOWERS.push({ x, y, c: pinks[Math.floor(rSeed() * pinks.length)] });
               if (rSeed() > 0.42 && x + 1 <= 57) TREE_FLOWERS.push({ x: x + 1, y, c: pinks[Math.floor(rSeed() * pinks.length)] });
@@ -2079,11 +2071,13 @@
         }
 
         // 7. Rooftop satellite dish & small vent pipe
-        px(44, 43, 2, 7, shadeColor("#8c969b", p));
-        px(43, 48, 4, 2, shadeColor("#646f75", p));
-        drawCirclePx(42, 41, 4.5, shadeColor("#b6c0c4", p));
-        drawCirclePx(43, 40, 3.8, shadeColor("#d4dcde", p));
-        linePx(42, 41, 46, 38, shadeColor("#6b7479", p));
+        px(43, 42, 2, 8, shadeColor("#7d868c", p));
+        px(41, 48, 6, 2, shadeColor("#565f66", p));
+        drawCirclePx(41, 39, 6.2, shadeColor("#9aa4a9", p));
+        drawCirclePx(42.5, 38, 5.2, shadeColor("#b9c2c6", p));
+        drawCirclePx(40, 40, 2.2, shadeColor("#7d868c", p));
+        linePx(41, 39, 47, 35, shadeColor("#5d666c", p));
+        px(47, 34, 2, 2, shadeColor("#5d666c", p));
         px(97, 45, 2, 4, shadeColor("#778287", p));
         px(96, 44, 4, 1, shadeColor("#5b656a", p));
 
@@ -2093,7 +2087,7 @@
         px(116, 54, 12, 2, shadeColor("#4f3829", p));
 
         // 9. House facade (beige concrete stucco with subtle sun-direction cast shadow)
-        const stuccoMain = shadeColor("#d6c7ac", p);
+        const stuccoMain = shadeColor("#c9bda6", p);
         const stuccoLight = shadeColor("#e4d6bd", p);
         const stuccoShade = shadeColor("#b5a488", p);
         const stuccoDeep = shadeColor("#8f7f67", p);
@@ -2101,8 +2095,8 @@
 
         px(31, 48, 84, 3, stuccoLight);
         px(31, 51, 84, 2, stuccoShade);
-        px(112, 56, 11, 58, stuccoShade);
-        px(112, 55, 11, 2, stuccoLight);
+        px(112, 56, 14, 58, stuccoShade);
+        px(112, 55, 14, 2, stuccoLight);
         px(32, 53, 81, 66, stuccoMain);
         px(32, 53, 81, 2, stuccoShade);
         px(111, 53, 2, 66, stuccoShade);
@@ -2141,7 +2135,11 @@
         }
 
         // Large front window
-        const wx = 67, wy = 65, ww = 24, wh = 22;
+        const wx = 66, wy = 63, ww = 26, wh = 24;
+        if (p.win > 0.05) {
+          drawCirclePx(wx + ww / 2, wy + wh / 2, 21, `rgba(255,190,92,${(p.win * 0.13).toFixed(2)})`);
+          drawCirclePx(wx + ww / 2, wy + wh / 2, 16, `rgba(255,205,110,${(p.win * 0.13).toFixed(2)})`);
+        }
         px(wx - 2, wy - 1, ww + 4, wh + 3, whiteTrim);
         px(wx - 3, wy + wh + 1, ww + 6, 2, whiteTrim);
         px(wx - 3, wy + wh + 3, ww + 6, 1, stuccoShade);
@@ -2157,17 +2155,12 @@
           px(wx + 2, wy + 2, ww - 4, wh - 5, `rgba(255, 226, 148, ${(p.win * 0.72).toFixed(2)})`);
           px(wx, wy, 3, wh, `rgba(168, 108, 46, ${(p.win * 0.65).toFixed(2)})`);
           px(wx + ww - 3, wy, 3, wh, `rgba(168, 108, 46, ${(p.win * 0.65).toFixed(2)})`);
-          // Cozy subtle interior lamp shade silhouette
-          px(wx + 9, wy + 12, 6, 3, `rgba(255, 244, 200, ${(p.win * 0.75).toFixed(2)})`);
-          px(wx + 11, wy + 15, 2, 7, `rgba(120, 74, 34, ${(p.win * 0.55).toFixed(2)})`);
           px(wx - 3, wy + wh + 3, ww + 6, 5, `rgba(255, 198, 92, ${(p.win * 0.16).toFixed(2)})`);
         }
         const ironCol = shadeColor("#11171f", p, 0.3);
-        px(wx + 6, wy, 1, wh, ironCol);
-        px(wx + 12, wy, 1, wh, ironCol);
-        px(wx + 18, wy, 1, wh, ironCol);
-        px(wx, wy + 7, ww, 1, ironCol);
-        px(wx, wy + 14, ww, 1, ironCol);
+        for (let gx = 1; gx < 5; gx++) px(wx + Math.round(gx * ww / 5), wy, 1, wh, ironCol);
+        for (let gy = 1; gy < 4; gy++) px(wx, wy + Math.round(gy * wh / 4), ww, 1, ironCol);
+        px(wx, wy, ww, 1, ironCol); px(wx, wy + wh - 1, ww, 1, ironCol);
 
         // Narrow right window
         px(114, 68, 7, 17, whiteTrim);
@@ -2175,9 +2168,9 @@
         px(117, 69, 1, 15, ironCol);
 
         // 10. Right bare tree
-        const bark = shadeColor("#6e5d4f", p);
+        const bark = shadeColor("#4a3d34", p);
         const barkLight = shadeColor("#877363", p);
-        linePx(106, 118, 107, 82, bark);
+        linePx(108, 120, 106, 78, bark); linePx(109, 120, 107, 78, bark);
         linePx(107, 118, 108, 82, barkLight);
         linePx(107, 83, 98, 63, bark);
         linePx(107, 81, 114, 59, bark);
@@ -2197,6 +2190,9 @@
         const sway = Math.round(Math.sin(tSec * (1.2 + windSpeed * 0.12)) * (windSpeed > 11 ? 1 : 0));
         for (const fl of TREE_FLOWERS) px(fl.x + sway, fl.y, 1, 1, shadeColor(fl.c, p, 0.45));
 
+        if (p.win > 0.1) {
+          for (const lx of [52, 60, 84, 96]) px(lx, 100, 6, 4, `rgba(255,205,110,${(p.win * 0.85).toFixed(2)})`);
+        }
         // 12. Black wrought-iron fence / gate
         const fenceCol = shadeColor("#111721", p, 0.28);
         const fenceHi = shadeColor("#263242", p, 0.35);
@@ -2215,19 +2211,19 @@
         px(72, 112, 2, 1, fenceHi);
 
         // 13. Yellow hanging flower pots
-        const potTop = [{ x: 52, y: 106 }, { x: 61, y: 106 }, { x: 80, y: 106 }, { x: 90, y: 106 }, { x: 101, y: 106 }, { x: 112, y: 106 }];
-        const potBot = [{ x: 55, y: 118 }, { x: 83, y: 118 }, { x: 94, y: 118 }, { x: 106, y: 118 }];
-        const potMain = shadeColor("#e5bf24", p, 0.5);
+        const potTop = [{ x: 50, y: 107 }, { x: 61, y: 107 }, { x: 82, y: 107 }, { x: 93, y: 107 }, { x: 104, y: 107 }, { x: 115, y: 107 }];
+        const potBot = [];
+        const potMain = shadeColor("#c9a52e", p, 0.5);
         const potRim = shadeColor("#f5da5b", p, 0.5);
         const potDark = shadeColor("#b69012", p, 0.5);
         const plantG = shadeColor("#369e42", p, 0.52);
         const plantL = shadeColor("#58c456", p, 0.52);
         for (const pt of [...potTop, ...potBot]) {
-          px(pt.x - 1, pt.y - 3, 8, 3, plantG);
-          px(pt.x, pt.y - 4, 6, 2, plantL);
-          px(pt.x - 1, pt.y, 8, 2, potRim);
-          px(pt.x, pt.y + 2, 6, 4, potMain);
-          px(pt.x + 1, pt.y + 6, 4, 2, potDark);
+          px(pt.x - 1, pt.y - 4, 10, 4, plantG);
+          px(pt.x, pt.y - 5, 8, 2, plantL);
+          px(pt.x - 1, pt.y, 10, 2, potRim);
+          px(pt.x, pt.y + 2, 8, 5, potMain);
+          px(pt.x + 1, pt.y + 7, 6, 2, potDark);
           px(pt.x, pt.y + 2, 1, 4, potRim);
         }
         px(109, 98, 9, 6, plantG);
@@ -2248,7 +2244,7 @@
         px(39, 115, 2, 5, carWhite);
         px(41, 117, 2, 3, carWhite);
         px(9, 115, 2, 5, carWhite);
-        px(5, 119, 46, 11, carWhite);
+        px(4, 119, 50, 11, carWhite);
         px(51, 120, 3, 9, carWhite);
         px(5, 126, 49, 4, carShade);
         px(5, 124, 49, 1, carTrim);
@@ -2283,7 +2279,7 @@
         }
 
         // 15. Cute pixel cat on car roof (sleeps with Zzz late at night!)
-        const catX = 18, catY = 100;
+        const catX = 17, catY = 98;
         const catCream = shadeColor("#e6d4bd", p, 0.48);
         const catBrown = shadeColor("#9c785c", p, 0.48);
         const catDark = shadeColor("#36261d", p, 0.4);
@@ -2295,7 +2291,7 @@
         px(catX - 3 + tailWag, catY + 6, 1, 2, catCream);
         px(catX + 1, catY, 2, 2, catBrown);
         px(catX + 6, catY, 2, 2, catBrown);
-        px(catX + 1, catY + 2, 7, 4, catCream);
+        px(catX, catY + 2, 9, 5, catCream);
         px(catX + 3, catY + 2, 3, 1, catBrown);
         if (catBlink) {
           px(catX + 2, catY + 4, 2, 1, catDark);
@@ -2305,7 +2301,7 @@
           px(catX + 6, catY + 3, 1, 2, catDark);
         }
         px(catX + 4, catY + 4, 1, 1, shadeColor("#de7a84", p, 0.5));
-        px(catX, catY + 6, 9, 5, catBrown);
+        px(catX - 1, catY + 6, 11, 7, catBrown);
         px(catX + 2, catY + 6, 5, 5, catCream);
         px(catX + 2, catY + 10, 2, 1, catCream);
         px(catX + 5, catY + 10, 2, 1, catCream);
