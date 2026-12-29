@@ -28,7 +28,7 @@
     if (e.target.closest(".hero-card")) win.startDragging().catch(() => {});
   });
 
-  let alwaysOnTop = true;
+  let alwaysOnTop = false;
   const menu = document.createElement("div");
   menu.id = "cp-menu";
   menu.hidden = true;
