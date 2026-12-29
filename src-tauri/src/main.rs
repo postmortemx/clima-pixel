@@ -5,15 +5,16 @@ use std::{fs, path::PathBuf, sync::Mutex};
 use tauri::{
     menu::{CheckMenuItem, MenuBuilder, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, LogicalPosition, LogicalSize, Manager, State, WebviewWindow, WindowEvent,
+    AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State,
+    WebviewWindow, WindowEvent,
 };
 use tauri_plugin_autostart::ManagerExt;
 
 #[derive(Default)]
 struct WidgetState {
     always_on_top: Mutex<bool>,
-    always_on_top_item: Mutex<Option<CheckMenuItem>>,
-    autostart_item: Mutex<Option<CheckMenuItem>>,
+    always_on_top_item: Mutex<Option<CheckMenuItem<tauri::Wry>>>,
+    autostart_item: Mutex<Option<CheckMenuItem<tauri::Wry>>>,
 }
 
 impl WidgetState {
@@ -52,7 +53,7 @@ fn toggle_window(app: &AppHandle) {
         let visible = window.is_visible().unwrap_or(false);
         let minimized = window.is_minimized().unwrap_or(false);
         if visible && !minimized {
-            save_window_state(&window);
+            save_webview_window_state(&window);
             let _ = window.hide();
         } else {
             show_window(app);
@@ -123,14 +124,14 @@ fn set_autostart(
 
 #[tauri::command]
 fn hide_to_tray(window: WebviewWindow) {
-    save_window_state(&window);
+    save_webview_window_state(&window);
     let _ = window.hide();
 }
 
 #[tauri::command]
 fn exit_app(app: AppHandle) {
     if let Ok(window) = main_window(&app) {
-        save_window_state(&window);
+        save_webview_window_state(&window);
     }
     app.exit(0);
 }
@@ -188,20 +189,45 @@ fn restore_window_state(app: &AppHandle, window: &WebviewWindow) {
 }
 
 fn save_window_state(window: &tauri::Window) {
-    if window.is_minimized().unwrap_or(false) {
+    persist_window_state(
+        window.app_handle(),
+        window.is_minimized().unwrap_or(false),
+        window.scale_factor(),
+        window.inner_size(),
+        window.outer_position(),
+    );
+}
+
+fn save_webview_window_state(window: &WebviewWindow) {
+    persist_window_state(
+        window.app_handle(),
+        window.is_minimized().unwrap_or(false),
+        window.scale_factor(),
+        window.inner_size(),
+        window.outer_position(),
+    );
+}
+
+fn persist_window_state(
+    app: &AppHandle,
+    minimized: bool,
+    scale_factor: tauri::Result<f64>,
+    inner_size: tauri::Result<PhysicalSize<u32>>,
+    outer_position: tauri::Result<PhysicalPosition<i32>>,
+) {
+    if minimized {
         return;
     }
-    let app = window.app_handle();
     let Some(path) = window_state_path(app) else {
         return;
     };
-    let Ok(scale) = window.scale_factor() else {
+    let Ok(scale) = scale_factor else {
         return;
     };
-    let Ok(size) = window.inner_size() else {
+    let Ok(size) = inner_size else {
         return;
     };
-    let Ok(position) = window.outer_position() else {
+    let Ok(position) = outer_position else {
         return;
     };
     let size = size.to_logical::<f64>(scale);
@@ -304,7 +330,7 @@ fn main() {
                         }
                         "quit" => {
                             if let Ok(window) = main_window(app) {
-                                save_window_state(&window);
+                                save_webview_window_state(&window);
                             }
                             app.exit(0);
                         }
