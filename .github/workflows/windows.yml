@@ -58,12 +58,14 @@ jobs:
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          name: Clima Pixel v0.1.0
+          tag_name: v0.1.1
+          name: Clima Pixel v0.1.1
           body: |
             Widget de escritorio para Windows: tu casa pixel animada con el clima en vivo.
 
             Descarga **ClimaPixel-Setup.exe** e instálalo. Como no está firmado, Windows mostrará «editor desconocido»: dale **Más información → Ejecutar de todas formas**.
 
             Clic derecho en el widget: cambiar zona, siempre encima, abrir al encender la PC o cerrar.
-          files: ClimaPixel-Setup.ex
+          files: ClimaPixel-Setup.exe
+          fail_on_unmatched_files: true
+
