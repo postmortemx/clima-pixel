@@ -1,0 +1,73 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "desktop/**"
+      - "scripts/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Crear proyecto Android
+        run: |
+          npm run prepare-dist
+          npx cap add android
+
+      - name: Poner íconos y versión
+        run: |
+          npm run icon
+          cp -r src-tauri/icons/android/mipmap-* android/app/src/main/res/
+          sed -i 's/#FFFFFF/#0B111C/I' android/app/src/main/res/values/ic_launcher_background.xml
+          VERSION=$(node -p 'require("./package.json").version')
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VERSION\"/" android/app/build.gradle
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Preparar ClimaPixel.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ClimaPixel.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClimaPixel-APK
+          path: ClimaPixel.apk
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ env.VERSION }}
+          name: Clima Pixel Android v${{ env.VERSION }}
+          make_latest: "false"
+          body: |
+            Descarga **ClimaPixel.apk** en tu teléfono y ábrelo para instalarlo (Android te pedirá permitir la instalación desde el navegador).
+          files: ClimaPixel.apk
+          fail_on_unmatched_files: true
