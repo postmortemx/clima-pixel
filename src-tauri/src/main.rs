@@ -86,6 +86,7 @@ fn apply_always_on_top(
         *current = enabled;
     }
     state.set_always_on_top_item(enabled);
+    save_always_on_top(app, enabled);
     Ok(enabled)
 }
 
@@ -148,6 +149,29 @@ fn exit_app(app: AppHandle) {
     app.exit(0);
 }
 
+fn on_top_path(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join("always-on-top.txt"))
+}
+
+fn load_always_on_top(app: &AppHandle) -> bool {
+    on_top_path(app)
+        .and_then(|path| fs::read_to_string(path).ok())
+        .is_some_and(|value| value.trim() == "1")
+}
+
+fn save_always_on_top(app: &AppHandle, enabled: bool) {
+    let Some(path) = on_top_path(app) else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let _ = fs::write(path, if enabled { "1" } else { "0" });
+}
+
 fn window_state_path(app: &AppHandle) -> Option<PathBuf> {
     app.path()
         .app_config_dir()
@@ -190,7 +214,7 @@ fn restore_window_state(app: &AppHandle, window: &WebviewWindow) {
     }
 
     let (x, y, width, height) = (values[0], values[1], values[2], values[3]);
-    if !(280.0..=1200.0).contains(&width) || !(480.0..=1400.0).contains(&height) {
+    if !(220.0..=1200.0).contains(&width) || !(260.0..=1400.0).contains(&height) {
         return;
     }
 
@@ -244,7 +268,7 @@ fn persist_window_state(
     };
     let size = size.to_logical::<f64>(scale);
     let position = position.to_logical::<f64>(scale);
-    if size.width < 280.0 || size.height < 480.0 {
+    if size.width < 220.0 || size.height < 260.0 {
         return;
     }
     if let Some(parent) = path.parent() {
@@ -261,6 +285,9 @@ fn persist_window_state(
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_window(app);
+        }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
@@ -278,9 +305,12 @@ fn main() {
                 .get_webview_window("main")
                 .ok_or("No se encontró la ventana principal")?;
             restore_window_state(app.handle(), &window);
-            // Por defecto es un widget de escritorio normal: queda detrás
-            // cuando Jorge da clic en otra ventana.
-            let _ = window.set_always_on_top(false);
+            // Se respeta lo último que se eligió; la primera vez queda detrás.
+            let on_top = load_always_on_top(app.handle());
+            let _ = window.set_always_on_top(on_top);
+            if let Ok(mut current) = app.state::<WidgetState>().always_on_top.lock() {
+                *current = on_top;
+            }
 
             let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
             let show_item = MenuItem::with_id(app, "show", "Mostrar", true, None::<&str>)?;
@@ -289,7 +319,7 @@ fn main() {
                 "always-on-top",
                 "Siempre encima",
                 true,
-                false,
+                on_top,
                 None::<&str>,
             )?;
             let autostart_item = CheckMenuItem::with_id(
