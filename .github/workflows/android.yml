@@ -8,6 +8,7 @@ on:
       - "index.html"
       - "desktop/**"
       - "scripts/**"
+      - "android-widget/**"
       - "capacitor.config.json"
       - "package.json"
       - "package-lock.json"
@@ -40,6 +41,9 @@ jobs:
           npm run prepare-dist
           npx cap add android
 
+      - name: Agregar el widget
+        run: node scripts/add-widget.mjs
+
       - name: Poner íconos y versión
         run: |
           npm run icon
@@ -71,3 +75,4 @@ jobs:
             Descarga **ClimaPixel.apk** en tu teléfono y ábrelo para instalarlo (Android te pedirá permitir la instalación desde el navegador).
           files: ClimaPixel.apk
           fail_on_unmatched_files: true
+
