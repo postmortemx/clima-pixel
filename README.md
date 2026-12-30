@@ -47,6 +47,8 @@ Pesa poco (usa el WebView2 que ya trae Windows). El instalador se compila autom�
 
 Descarga **`ClimaPixel.apk`** desde [Releases](https://github.com/postmortemx/clima-pixel/releases), ábrelo en tu teléfono y permite la instalación. Requiere Android 8 o más nuevo.
 
+**Widget:** deja presionada la pantalla de inicio → Widgets → Clima Pixel. Muestra tu casa, la temperatura y el clima de la zona elegida en la app.
+
 Se compila con GitHub Actions (`.github/workflows/android.yml`) usando [Capacitor](https://capacitorjs.com/), sobre el mismo `index.html` de la web.
 
 > ⚠️ Es un APK de pruebas (firma de depuración). Para instalar una versión nueva puede que tengas que desinstalar la anterior.

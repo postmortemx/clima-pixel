@@ -1585,7 +1585,16 @@
         return new Intl.DateTimeFormat("en-CA", { timeZone: loc.timezone || undefined }).format(new Date(when));
       }
 
+      // En Android el widget lee la zona desde aquí.
+      function shareWithWidget(loc) {
+        window.Capacitor?.Plugins?.Preferences?.set({
+          key: "place",
+          value: JSON.stringify({ name: loc.name, lat: loc.lat, lon: loc.lon })
+        });
+      }
+
       function savePlace(loc) {
+        shareWithWidget(loc);
         try {
           localStorage.setItem(PLACE_STORAGE_KEY, JSON.stringify({
             chosen: true,
@@ -3374,6 +3383,7 @@
       // Boot: real date/time first, then live weather (embedded data is fallback only).
       refreshLocClock(curLoc());
       loadForecast(curLoc());
+      shareWithWidget(curLoc());
       state.hourFloat = curLoc().defaultNow;
       updateUI();
       renderForecast();
